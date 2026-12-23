@@ -2,54 +2,74 @@
 // Derived from NetHack 3.6.7, copyright 1985-2023 Stichting Mathematisch Centrum
 // and M. Stephenson. Changed for WebHack, October 2026. See LICENSE.txt and NOTICE.txt.
 
-/** In-game command summary (a condensed dat/cmdhelp + dat/hh) */
-export const HELP_TEXT: string[] = [
-  'Movement: y k u    Also the arrow keys and Home/PgUp/End/PgDn.',
-  '           \\|/      Shift + direction rushes until something',
-  '          h-.-l     interesting happens. A number before a',
-  '           /|\\      command repeats it (e.g. 20s searches 20 times).',
-  '          b j n',
-  '',
-  '  .  rest one move            s  search for hidden doors and traps',
-  '  ,  pick up things           d  drop an item   D  drop several',
-  '  i  show inventory           \\  show discoveries',
-  '  w  wield a weapon           W  wear armor     T  take armor off',
-  '  x  swap primary and secondary weapons   X  two-weapon combat on/off',
-  '  P  put on ring/amulet       R  remove ring/amulet',
-  '  e  eat                      q  quaff (drink)  r  read',
-  '  z  zap a wand               Z  cast a spell',
-  '  t  throw                    f  fire ammunition from your launcher',
-  '  o  open a door              c  close a door   ^D kick',
-  '  <  go up stairs             >  go down stairs',
-  '  :  look here                F  fight in a direction',
-  '  a  apply a tool or open a container    E  engrave (try Elbereth)',
-  '  p  pay a shopkeeper         ^  identify a trap next to you',
-  '  C  name a monster, an object or a type of object (also #name, #call)',
-  '  ^P previous messages        ^X attributes and skills   ^O dungeon overview',
-  '  _  travel to a spot          O  options        ^D kick (riding: kick your steed)',
-  '  S  save and quit            ?  this help',
-  '  ;  what is that on the map  /  what is a symbol   &  what does a key do',
-  '  Q  ready the quiver         f  fire from the quiver   ^T teleport at will',
-  '  ) [ = " ( *  what is in use   $  count gold   +  spells   I  one kind   A  take off',
-  '',
-  'Extended commands (#): #pray #offer #dip #chat #loot #force #untrap #invoke',
-  '                       #ride #monster #enhance #sit #overview #quit #version',
-  '                       #adjust #tip #turn #wipe #rub #terrain',
-  '',
-  'Mouse and touch: click or tap the map to step or travel there; tap menu lines',
-  'to pick them.  On touch screens (or with the touch_controls option) buttons',
-  'below the map send the keys; the keyboard button types text.',
-  '',
-  'Saving: the game also saves itself on each new level, every 100 turns and',
-  'when you close the tab (the checkpoint option); "Continue saved game" on the',
-  'title screen carries on.',
-  '',
-  'Map symbols:  @ you   - | walls   . floor   # corridor   + door/spellbook',
-  '  < > stairs or ladders   { fountain   _ altar   \\ throne   } water',
-  '  # sink, tree or drawbridge   ~ vibrating square',
-  '  ^ trap   " web   0 boulder   ) weapon   [ armor   % food   ? scroll',
-  '  ! potion   / wand   = ring   " amulet   ( tool   * gem   $ gold',
-  '  Letters are monsters; peaceful ones ask before you attack them.',
-  '',
-  'Press any key to continue.'
+/** The help side panel: a condensed dat/cmdhelp + dat/hh */
+export interface HelpSection {
+  title: string
+  /** preformatted lines, e.g. the movement compass */
+  pre?: string[]
+  /** [keys, what they do] */
+  keys?: Array<[string, string]>
+  /** plain notes */
+  text?: string[]
+}
+
+export const HELP_SECTIONS: HelpSection[] = [
+  {
+    title: 'Movement',
+    pre: [
+      'y k u   Arrow keys and',
+      ' \\|/    Home/PgUp/End/PgDn',
+      'h-.-l   also move.',
+      ' /|\\',
+      'b j n'
+    ],
+    text: [
+      'Shift + direction rushes until something interesting happens. A number before a direction moves that many squares (5l walks five squares east).',
+      'Click or tap the map to step or travel there; click yourself to search.'
+    ]
+  },
+  {
+    title: 'Inventory',
+    text: [
+      'Right-click (or long-press) an item in the Inventory tab to equip or unequip it (wield, wear, put on), eat it, quaff it or drop it.',
+      'Ctrl-click or Shift-click several items, then right-click, to drop them together.'
+    ]
+  },
+  {
+    title: 'Commands',
+    text: [
+      'The commands are the icons under the map; hover over one (or focus it) to see what it does. They are grouped: Basics, Fight, Items, Magic & gods, Traps & containers, Around you and Character.'
+    ]
+  }
+]
+
+/**
+ * the floating map symbols panel: the symbol, what it is, and the tiles it
+ * stands for (`hero`, `other:<other.txt name>` or `obj:<object name>`)
+ */
+export const MAP_SYMBOLS: Array<{ sym: string; what: string; tiles: string[] }> = [
+  { sym: '@', what: 'you', tiles: ['hero'] },
+  { sym: '- |', what: 'walls', tiles: ['other:main walls horizontal', 'other:main walls vertical'] },
+  { sym: '.', what: 'floor', tiles: ['other:floor of a room'] },
+  { sym: '#', what: 'corridor, sink, tree or drawbridge', tiles: ['other:corridor', 'other:sink', 'other:tree', 'other:vertical closed drawbridge'] },
+  { sym: '+', what: 'door or spellbook', tiles: ['other:vertical closed door', 'obj:force bolt'] },
+  { sym: '< >', what: 'stairs or ladders', tiles: ['other:staircase up', 'other:staircase down', 'other:ladder up', 'other:ladder down'] },
+  { sym: '{', what: 'fountain', tiles: ['other:fountain'] },
+  { sym: '_', what: 'altar', tiles: ['other:neutral altar'] },
+  { sym: '\\', what: 'throne', tiles: ['other:throne'] },
+  { sym: '}', what: 'water', tiles: ['other:pool'] },
+  { sym: '~', what: 'vibrating square', tiles: ['other:vibrating square'] },
+  { sym: '^', what: 'trap', tiles: ['other:arrow trap', 'other:bear trap'] },
+  { sym: '"', what: 'web or amulet', tiles: ['other:web', 'obj:amulet of ESP'] },
+  { sym: '0', what: 'boulder', tiles: ['obj:boulder'] },
+  { sym: ')', what: 'weapon', tiles: ['obj:long sword'] },
+  { sym: '[', what: 'armor', tiles: ['obj:plate mail'] },
+  { sym: '%', what: 'food', tiles: ['obj:apple'] },
+  { sym: '?', what: 'scroll', tiles: ['obj:enchant weapon'] },
+  { sym: '!', what: 'potion', tiles: ['obj:water'] },
+  { sym: '/', what: 'wand', tiles: ['obj:wishing'] },
+  { sym: '=', what: 'ring', tiles: ['obj:adornment'] },
+  { sym: '(', what: 'tool', tiles: ['obj:pick-axe'] },
+  { sym: '*', what: 'gem or rock', tiles: ['obj:ruby', 'obj:rock'] },
+  { sym: '$', what: 'gold', tiles: ['obj:gold piece'] }
 ]

@@ -40,13 +40,13 @@ const give = (g: GameEngine, otyp: number, how: 'blessed' | 'uncursed' | 'cursed
 }
 const quaff = (g: GameEngine, otyp: number, how: 'blessed' | 'uncursed' | 'cursed' = 'uncursed') => {
   const o = give(g, otyp, how)
-  g.handleKey({ key: 'q' })
+  g.runCommand('quaff')
   g.handleKey({ key: o.invlet! })
 }
 const rest = (g: GameEngine, n: number, stop: () => boolean = () => false) => {
   for (let i = 0; i < n && !stop(); i++) {
     g.w.hero.player.hitPoints = 500
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     g.handleKey({ key: 'Escape' })
   }
 }
@@ -296,7 +296,7 @@ describe('spellcasting checks', () => {
     return g
   }
   const cast = (g: GameEngine, dir?: string) => {
-    g.handleKey({ key: 'Z' })
+    g.runCommand('cast')
     g.handleKey({ key: 'a' })
     if (dir) g.handleKey({ key: dir })
   }
@@ -305,16 +305,16 @@ describe('spellcasting checks', () => {
     const g = setup()
     const h = g.w.hero
     h.timeouts.stun = 5
-    g.handleKey({ key: 'Z' })
+    g.runCommand('cast')
     expect(history(g)).toMatch(/You are too impaired to cast a spell\./)
     h.timeouts.stun = 0
     h.timeouts.strangled = 5
-    g.handleKey({ key: 'Z' })
+    g.runCommand('cast')
     expect(history(g)).toMatch(/You are unable to chant the incantation\./)
     h.timeouts.strangled = 0
     const sword = give(g, O.TWO_HANDED_SWORD, 'cursed')
     h.inv.wield(sword)
-    g.handleKey({ key: 'Z' })
+    g.runCommand('cast')
     expect(history(g)).toMatch(/Your arms are not free to cast!/)
   })
 

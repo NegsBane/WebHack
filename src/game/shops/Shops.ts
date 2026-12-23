@@ -28,7 +28,7 @@ import { MonsterDisposition, MonsterAIState } from '../../types/gameMonster'
 import { Level, RoomType, Terrain, DoorState, type Room, type Point } from '../world/Level'
 import { ObjectClass, ObjectMaterial } from '../../types/objects'
 import { EquipmentSlot } from '../../types/inventory'
-import { objDef, ObjectType, xname, isContainer, type ItemInstance } from '../items/Items'
+import { objDef, ObjectType, xname, isContainer, canMerge, type ItemInstance } from '../items/Items'
 import { makemon } from '../monsters/MonsterGen'
 import { monsterManager } from '../../systems/monsterManager'
 import { SHOPKEEPER_NAMES } from '../../data/generated/textData'
@@ -404,6 +404,25 @@ export function addtobill(g: GameEngine, obj: ItemInstance, x: number, y: number
   g.pline(`"For you, ${who} ${price} zorkmid${price === 1 ? '' : 's'} ${save > 1 ? 'per' : 'for this'} ${nm}."`)
 }
 
+/**
+ * invent.c addinv() for merchandise just put on the bill: it stacks only
+ * with unpaid objects at the same price (mergable() same_price()), and
+ * their bill lines become one.  Returns the stack it ended up in.
+ */
+export function addUnpaidToInventory(g: GameEngine, obj: ItemInstance): ItemInstance {
+  const inv = g.w.hero.inv
+  const shk = billingShk(g, obj)
+  const bill = shk?.isshk!.bill
+  const entry = bill?.find(b => b.oid === obj.oid)
+  const target = entry && inv.getItems().find(i => i.unpaid && canMerge(i, obj) && bill!.find(b => b.oid === i.oid)?.price === entry.price)
+  if (!shk || !entry || !target) return inv.addItem(obj, true)
+  bill!.find(b => b.oid === target.oid)!.quan += entry.quan
+  shk.isshk!.bill = bill!.filter(b => b !== entry)
+  target.quan += obj.quan
+  target.age = Math.min(target.age, obj.age)
+  return target
+}
+
 /** shk.c sub_one_frombill(): an unpaid object goes back to the shop */
 export function subfrombill(g: GameEngine, obj: ItemInstance, shk: GameMonster): void {
   const s = shk.isshk!
@@ -430,6 +449,13 @@ export function billUsedUp(g: GameEngine, obj: ItemInstance, n: number): void {
 
 function billTotal(shk: GameMonster): number {
   return shk.isshk!.bill.reduce((s, b) => s + b.price * b.quan, 0)
+}
+
+/** what the hero owes (unpaid goods, used-up goods and debt) and has in credit at the shops on this level */
+export function shopAccounts(g: GameEngine): Array<{ name: string; owe: number; credit: number }> {
+  return monsterManager.getMonstersOnLevel(g.z).filter(m => m.isshk)
+    .map(m => ({ name: shkName(m), owe: billTotal(m) + m.isshk!.debit, credit: m.isshk!.credit }))
+    .filter(a => a.owe || a.credit)
 }
 
 /** shk.c setpaid(): forget the bill (items become the hero's) */

@@ -21,7 +21,13 @@ it('random play across branches raises no engine errors', () => {
         if (t === 160) g.scheduleGoto({ dnum: DungeonNum.SOKOBAN, dlevel: 4 }, 'random')
         if (t === 240) g.scheduleGoto({ dnum: DungeonNum.MINES, dlevel: 3 + (seed % 2) }, 'random')
         if (t === 320) g.changeLevelTo(8 + (seed % 6))
-        g.handleKey({ key: keys[g.rng.rn2(keys.length)] })
+        // these keys' commands are on the command bar
+        const key = keys[g.rng.rn2(keys.length)]
+        const bar = ({ s: 'search', ',': 'pickup', '>': 'stairs', '<': 'stairs', p: 'pay', F: 'fight', '^': 'idtrap' } as const)[key as 's' | ',' | '>' | '<' | 'p' | 'F' | '^']
+        const ext = ({ a: 'apply', E: 'engrave' } as const)[key as 'a' | 'E']
+        if (bar) g.runCommand(bar)
+        else if (ext) g.runExtended(ext)
+        else g.handleKey({ key })
         for (let k = 0; k < 3; k++) g.handleKey({ key: k === 0 ? 'l' : 'Escape' })
         g.getView()
       }

@@ -22,7 +22,7 @@ import { MONSTER_LIST } from '../../data/monsters'
 import { DungeonNum, specialAt, branchOn, inHell, depthOf } from './Dungeon'
 import { artifactState } from '../items/Artifacts'
 
-const KEY = 'webhack-bones'
+const KEY = 'webhack2-bones'
 
 interface BonesFile {
   /** who died, and how */

@@ -69,7 +69,7 @@ describe('leashes', () => {
     const dog = petNextToHero(g, 'little dog')
     const leash = g.w.hero.inv.addItem(g.newObject(ObjectType.LEASH))
     leash.cursed = false
-    g.handleKey({ key: 'a' })
+    g.runExtended('apply')
     g.handleKey({ key: leash.invlet! })
     g.handleKey({ key: 'l' })
     expect(history(g)).toMatch(/You slip the leash around your little dog\./)
@@ -99,7 +99,7 @@ describe('riding', () => {
     const s = g.w.hero.inv.addItem(saddle)
     for (let i = 0; i < 20 && !Steed.saddleOf(pony); i++) {
       if (!g.w.hero.inv.getItems().includes(saddle)) break
-      g.handleKey({ key: 'a' })
+      g.runExtended('apply')
       g.handleKey({ key: s.invlet! })
       g.handleKey({ key: DIR[`${pony.position.x - g.heroPos.x},${pony.position.y - g.heroPos.y}`] })
     }
@@ -147,7 +147,7 @@ describe('taming', () => {
     const scroll = g.newObject(ObjectType.SCR_TAMING)
     scroll.cursed = false
     const s = g.w.hero.inv.addItem(scroll)
-    g.handleKey({ key: 'r' })
+    g.runCommand('read')
     g.handleKey({ key: s.invlet! })
     expect(jackal.mtame).toBeGreaterThan(0)
   })

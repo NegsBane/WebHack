@@ -20,6 +20,8 @@ export default defineConfig({
     // with the default pool, Vitest 5 loads twice and every test fails when the working
     // folder is spelled with a lowercase drive (c:), as VS Code does on Windows
     pool: 'vmThreads',
+    // some tests build dozens of levels, which takes a while on a busy machine
+    testTimeout: 30_000,
     setupFiles: ['./src/test/setup.ts'],
     include: ['**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     exclude: ['node_modules', 'dist', '.vite'],

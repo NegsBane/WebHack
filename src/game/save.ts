@@ -36,7 +36,8 @@ interface StorageBackend {
  * Browser localStorage backend
  */
 class LocalStorageBackend implements StorageBackend {
-  private prefix = 'webhack_save_'
+  // not version 1's names: both versions are played on the same site
+  private prefix = 'webhack2_save_'
 
   async save(key: string, data: string): Promise<void> {
     try {
@@ -90,7 +91,7 @@ class LocalStorageBackend implements StorageBackend {
  * Browser IndexedDB backend for larger saves
  */
 class IndexedDBBackend implements StorageBackend {
-  private dbName = 'WebHackSaves'
+  private dbName = 'WebHack2Saves'
   private dbVersion = 1
   private storeName = 'saves'
   private db: IDBDatabase | null = null
@@ -191,7 +192,8 @@ type SerializedGameState = Omit<GameState, 'player'> & {
 export class SaveGameManager {
   private backend: StorageBackend
   private useCompression: boolean = true
-  private gameVersion: string = '1.0.0' // TODO: Get from package.json
+  /** the save format's version: a new first number makes older saves unusable, so it doesn't follow package.json */
+  private gameVersion: string = '2.0.0'
 
   constructor(useIndexedDB: boolean = false) {
     this.backend = useIndexedDB ? new IndexedDBBackend() : new LocalStorageBackend()

@@ -3,15 +3,15 @@
 // and M. Stephenson. Changed for WebHack, October 2026. See LICENSE.txt and NOTICE.txt.
 
 /**
- * Looking at things - a port of NetHack 3.6.7 pager.c do_look() (';' and '/'),
- * lookat(), dowhatdoes() ('&'), and cmd.c doterrain() / detect.c
+ * Looking at things - a port of NetHack 3.6.7 pager.c do_look() (';'),
+ * lookat(), and cmd.c doterrain() / detect.c
  * reveal_terrain() (#terrain). Symbol explanations are drawing.c's.
  */
 
 import type { GameEngine, MapGlyph } from '../GameEngine'
 import { MonsterDisposition, type GameMonster } from '../../types/gameMonster'
 import { ObjectClass } from '../../types/objects'
-import { objDef, an } from '../items/Items'
+import { an } from '../items/Items'
 import { Terrain, DoorState, isWall, type TrapType } from '../world/Level'
 import { TRAP_DEFS } from '../world/Traps'
 import { monsterManager } from '../../systems/monsterManager'
@@ -21,7 +21,7 @@ import { A_NONE } from '../world/SpecialLevels'
 import { rndmonnamCode } from '../Hallucination'
 
 /** drawing.c def_monsyms[]: class symbol and explanation */
-const MONSYMS: Array<[string, string]> = [
+export const MONSYMS: Array<[string, string]> = [
   ['a', 'ant or other insect'], ['b', 'blob'], ['c', 'cockatrice'], ['d', 'dog or other canine'], ['e', 'eye or sphere'],
   ['f', 'cat or other feline'], ['g', 'gremlin'], ['h', 'humanoid'], ['i', 'imp or minor demon'], ['j', 'jelly'],
   ['k', 'kobold'], ['l', 'leprechaun'], ['m', 'mimic'], ['n', 'nymph'], ['o', 'orc'], ['p', 'piercer'], ['q', 'quadruped'],
@@ -301,107 +301,6 @@ function lookHere(g: GameEngine, p: { x: number; y: number }): void {
 export function doquickwhatis(g: GameEngine): void {
   g.getpos(g.options.verbose ? 'Please move the cursor to an unknown object.' : 'Pick an object.', p => {
     if (p) lookHere(g, p)
-  })
-}
-
-/** pager.c do_look(): '/' what is something on the map, carried, or a symbol */
-export function dowhatis(g: GameEngine): void {
-  const entries = [
-    { letter: '/', text: 'something on the map', value: '/' },
-    { letter: 'i', text: "something you're carrying", value: 'i' },
-    { letter: '?', text: 'something else (by symbol or name)', value: '?' }
-  ]
-  g.menu('What do you want to look at:', entries, 'one', chosen => {
-    if (!chosen.length) return
-    switch (chosen[0].value) {
-      case '/': {
-        // keep picking until a ';' pick or Escape
-        const pick = (prompt: string) => g.getpos(prompt, (p, key) => {
-          if (!p) return
-          lookHere(g, p)
-          if (key !== ';' && key !== undefined) pick('Pick an object.')
-        })
-        pick(g.options.verbose ? 'Please move the cursor to an unknown object.' : 'Pick an object.')
-        return
-      }
-      case 'i':
-        g.getobj('look at', () => true, o => {
-          if (!o) return
-          // the symbol of the item's class, then its name
-          const def = objDef(o.otyp)
-          const oc = OCSYMS.find(([c]) => c === def.objectClass)
-          g.pline(`${o.invlet}        ${an(oc ? oc[2] : 'strange object')} (${g.itemName(o)})`)
-        })
-        return
-      case '?':
-        g.getlin('Specify what? (type the word)', text => {
-          if (!text || text === '\u001b') return
-          const t = text === ' ' ? text : text.trim().replace(/\s+/g, ' ')
-          if (!t) return
-          // a whole word would be looked up in the data file
-          if (t.length > 1) return g.pline("I don't have any information on those things.")
-          const s = screenDescription(g, t, null)
-          g.pline(s || "I've never heard of such things.")
-        })
-    }
-  })
-}
-
-/** dat/cmdhelp: what each key does */
-const CMDHELP: Array<[string, string]> = [
-  ['^', 'Show the type of an adjacent trap'], ['^[', 'Cancel command'], ['^A', 'Redo the previous command'],
-  ['^C', 'Quit the game'], ['^D', 'Kick something (usually a door, chest, or box)'],
-  ['^E', 'Search a room (available in debug mode only)'], ['^F', 'Map the level (available in debug mode only)'],
-  ['^G', 'Create a monster (available in debug mode only)'], ['^I', 'Identify all items (available in debug mode only)'],
-  ['^O', 'List overview (or special levels in debug mode)'], ['^P', 'Toggle through previously displayed game messages'],
-  ['^R', 'Redraw screen'], ['^T', 'Teleport around level'], ['^V', 'Go to specific level (available in debug mode only)'],
-  ['^W', 'Wish (available in debug mode only)'], ['^X', 'Show your attributes (shows more in debug or explore mode)'],
-  ['a', 'Apply (use) a tool'], ['A', 'Remove all armor'], ['b', 'Go southwest 1 space'],
-  ['B', 'Go southwest until you are on top of something'], ['^B', 'Go southwest until something interesting is seen'],
-  ['c', 'Close a door'], ['C', 'Call (name) a monster, an individual object, or a type of object'], ['d', 'Drop an item'],
-  ['D', 'Drop specific item types'], ['e', 'Eat something'], ['E', 'Engrave writing on the floor'],
-  ['f', 'Fire ammunition from quiver'], ['F', 'Followed by direction, fight a monster (even if you only guess one is there)'],
-  ['g', 'Prefix: rush until something interesting is seen'],
-  ['G', "Prefix: same as 'g', but forking of corridors is not considered interesting"],
-  ['h', 'Go west 1 space (if number_pad set, display help message)'], ['H', 'Go west until you are on top of something'],
-  ['^H', 'Go west until something interesting is seen'], ['i', 'Show your inventory'], ['I', 'Inventory specific item types'],
-  ['j', 'Go south 1 space (or if number_pad set, jump to another location)'], ['J', 'Go south until you are on top of something'],
-  ['^J', 'Go south until something interesting is seen'], ['k', 'Go north 1 space (or if number_pad set, kick something)'],
-  ['K', 'Go north until you are on top of something'], ['^K', 'Go north until something interesting is seen'],
-  ['l', 'Go east 1 space (or if number_pad set, loot a box on the floor)'], ['L', 'Go east until you are on top of something'],
-  ['^L', 'Go east until something interesting is seen'], ['m', 'Prefix: move without picking up objects/fighting'],
-  ['M', 'Prefix: move far, no pickup'], ['n', 'Go southeast 1 space (or if number_pad set, a number prefix)'],
-  ['N', 'Go southeast until you are on something (if number_pad set, name an object or monster)'],
-  ['^N', 'Go southeast until something interesting is seen'], ['o', 'Open a door'],
-  ['O', 'Show option settings, possibly change them'], ['p', 'Pay your shopping bill'],
-  ['P', 'Put on an accessory (ring, amulet, etc)'], ['q', 'Quaff (drink) something'], ['Q', 'Select ammunition for quiver'],
-  ['r', 'Read a scroll or spellbook'], ['R', 'Remove an accessory (ring, amulet, etc)'], ['s', 'Search for traps and secret doors'],
-  ['S', 'Save the game'], ['t', 'Throw something'], ['T', 'Take off one piece of armor'], ['u', 'Go northeast 1 space'],
-  ['U', 'Go northeast until you are on top of something'], ['^U', 'Go northeast until something interesting is seen'],
-  ['v', 'Show version'], ['V', 'Show long version and game history'], ['w', 'Wield (put in use) a weapon'],
-  ['W', 'Wear a piece of armor'], ['x', 'Swap wielded and secondary weapons'], ['X', 'Toggle two-weapon combat'],
-  ['y', 'Go northwest 1 space'], ['Y', 'Go northwest until you are on top of something'],
-  ['^Y', 'Go northwest until something interesting is seen'], ['z', 'Zap a wand'], ['Z', 'Zap (cast) a spell'],
-  ['<', 'Go up a staircase'], ['>', 'Go down a staircase'], ['/', 'Show what type of thing a symbol corresponds to'],
-  ['?', 'Give a help message'], ['&', 'Tell what a command does'], ['!', 'Do a shell escape (only if defined)'],
-  ['\\', 'Show what object types have been discovered'], ['`', 'Show discovered types for one class of objects'],
-  ['_', 'Travel via a shortest-path algorithm to a point on the map'], ['.', 'Rest one move while doing nothing'],
-  [' ', 'Rest one move while doing nothing (if rest_on_space option is on)'], [':', 'Look at what is on the floor'],
-  [';', 'Show what type of thing a map symbol on the level corresponds to'], [',', 'Pick up things at the current location'],
-  ['@', 'Toggle the pickup option on/off'], [')', 'Show the weapon currently wielded'], ['[', 'Show the armor currently worn'],
-  ['=', 'Show the ring(s) currently worn'], ['"', 'Show the amulet currently worn'], ['(', 'Show the tools currently in use'],
-  ['*', 'Show all equipment in use (combination of the ),[,=,",( commands)'], ['$', 'Count your gold'],
-  ['+', 'List known spells'], ['#', 'Perform an extended command']
-]
-
-/** pager.c dowhatdoes(): '&' */
-export function dowhatdoes(g: GameEngine): void {
-  g.anyKey('What command?', (key, ctrl) => {
-    if (key === 'Escape') return
-    const k = ctrl ? `^${key.toUpperCase()}` : key
-    const e = CMDHELP.find(([c]) => c === k)
-    if (!e) return g.pline("I've never heard of such commands.")
-    g.pline(`${k}${' '.repeat(Math.max(1, 8 - k.length))}${e[1]}`)
   })
 }
 

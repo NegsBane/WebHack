@@ -244,26 +244,40 @@ export function ageSpells(g: GameEngine): void {
   for (const s of g.w.hero.spells) if (s.know > 0) s.know--
 }
 
-/** spell.c dovspell(): '+' list the spells you know */
-export function dovspell(g: GameEngine): void {
-  if (!g.w.hero.spells.length) {
-    g.pline("You don't know any spells right now.")
-    return
-  }
-  g.menu('Currently known spells', spellEntries(g), 'none', () => undefined)
+/** one known spell as spell.c dospellmenu() lists it (the Spells tab and the cast menu) */
+export interface SpellRow {
+  letter: string
+  name: string
+  level: number
+  school: string
+  /** chance of failure, percent */
+  fail: number
+  /** how well it is remembered, percent; 0 when forgotten */
+  retention: number
+}
+
+export function spellRows(g: GameEngine): SpellRow[] {
+  const letters = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+  const school = (otyp: number) => ['attack', 'healing', 'divination', 'enchantment', 'clerical', 'escape', 'matter'][spellSkill(otyp) - P.P_ATTACK_SPELL] ?? '?'
+  return g.w.hero.spells.map((s, i) => ({
+    letter: letters[i],
+    name: spellName(s.otyp),
+    level: spellLevel(s.otyp),
+    school: school(s.otyp),
+    fail: 100 - percentSuccess(g, s.otyp),
+    retention: s.know <= 0 ? 0 : Math.ceil((s.know / KEEN) * 100)
+  }))
 }
 
 /** the spell menu's lines (spell.c dospellmenu()) */
 function spellEntries(g: GameEngine) {
-  const h = g.w.hero
-  const letters = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
-  const school = (otyp: number) => ['attack', 'healing', 'divination', 'enchantment', 'clerical', 'escape', 'matter'][spellSkill(otyp) - P.P_ATTACK_SPELL] ?? '?'
+  const spells = g.w.hero.spells
   return [
     { text: '    Name                 Level Category     Fail Retention', heading: true },
-    ...h.spells.map((s, i) => ({
-      letter: letters[i],
-      text: `${spellName(s.otyp).padEnd(20)} ${String(spellLevel(s.otyp)).padStart(4)}  ${school(s.otyp).padEnd(12)} ${String(100 - percentSuccess(g, s.otyp)).padStart(3)}%  ${s.know <= 0 ? '(gone)' : `${Math.ceil((s.know / KEEN) * 100)}%`}`,
-      value: s
+    ...spellRows(g).map((r, i) => ({
+      letter: r.letter,
+      text: `${r.name.padEnd(20)} ${String(r.level).padStart(4)}  ${r.school.padEnd(12)} ${String(r.fail).padStart(3)}%  ${r.retention ? `${r.retention}%` : '(gone)'}`,
+      value: spells[i]
     }))
   ]
 }

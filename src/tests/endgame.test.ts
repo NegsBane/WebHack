@@ -65,28 +65,28 @@ describe('the invocation items', () => {
     candles.quan = 7
     const book = give(g, ObjectType.SPE_BOOK_OF_THE_DEAD)
     // attach the candles
-    g.handleKey({ key: 'a' })
+    g.runExtended('apply')
     g.handleKey({ key: candles.invlet! })
     g.handleKey({ key: 'y' })
     expect(cand.spe).toBe(7)
     expect(history(g)).toMatch(/You attach 7 candles to the candelabrum/i)
     // light it on the square
-    g.handleKey({ key: 'a' })
+    g.runExtended('apply')
     g.handleKey({ key: cand.invlet! })
     expect(cand.lamplit).toBe(true)
     expect(history(g)).toMatch(/glows with a strange light!/)
     // ring the bell
-    g.handleKey({ key: 'a' })
+    g.runExtended('apply')
     g.handleKey({ key: bell.invlet! })
     expect(history(g)).toMatch(/issues an unsettling shrill sound\.\.\./)
     // read the book
-    g.handleKey({ key: 'r' })
+    g.runCommand('read')
     g.handleKey({ key: book.invlet! })
     expect(history(g)).toMatch(/You turn the pages of the Book of the Dead\.\.\./)
     expect(history(g)).toMatch(/You are standing at the top of a stairwell leading down!/)
     expect(g.w.hero.invoked).toBe(true)
     expect(L.at(g.heroPos.x, g.heroPos.y).typ).toBe(Terrain.DNSTAIR)
-    g.handleKey({ key: '>' })
+    g.runCommand('stairs')
     expect(g.level.special).toBe('sanctum')
   })
 
@@ -97,7 +97,7 @@ describe('the invocation items', () => {
     for (const m of monsterManager.getMonstersOnLevel(g.z)) monsterManager.destroyMonster(m.id)
     g.teleportHeroTo(pos.x, pos.y)
     const book = give(g, ObjectType.SPE_BOOK_OF_THE_DEAD)
-    g.handleKey({ key: 'r' })
+    g.runCommand('read')
     g.handleKey({ key: book.invlet! })
     expect(history(g)).toMatch(/A chill runs down your spine\./)
     expect(history(g)).toMatch(/You hear a faint chime\.\.\./)
@@ -111,7 +111,7 @@ describe('the Amulet and the Planes', () => {
     give(g, ObjectType.AMULET_OF_YENDOR)
     const up = g.level.sstairs ?? g.level.upstair!
     g.w.hero.player.position = { x: up.x, y: up.y }
-    g.handleKey({ key: '<' })
+    g.runCommand('stairs')
     g.handleKey({ key: 'y' })
     expect(g.w.uz).toEqual(Endgame.EARTH)
     expect(history(g)).toMatch(/Well done, mortal!/)
@@ -147,9 +147,7 @@ describe('the Amulet and the Planes', () => {
     for (const m of monsterManager.getMonstersOnLevel(g.z)) monsterManager.destroyMonster(m.id)
     g.w.hero.player.position = { ...altar! }
     const amulet = give(g, ObjectType.AMULET_OF_YENDOR)
-    g.handleKey({ key: '#' })
-    for (const ch of 'offer') g.handleKey({ key: ch })
-    g.handleKey({ key: 'Enter' })
+    g.runExtended('offer')
     if (g.getView().prompt) g.handleKey({ key: amulet.invlet! })
     expect(history(g)).toMatch(/An invisible choir sings, and you are bathed in radiance\.\.\./)
     expect(history(g)).toMatch(/You ascend to the status of Demigod/)
@@ -159,7 +157,6 @@ describe('the Amulet and the Planes', () => {
   it('the Amulet makes level teleporting and the stairs of Gehennom unreliable', () => {
     const g = newEngine()
     give(g, ObjectType.AMULET_OF_YENDOR)
-    g.handleKey({ key: '#' })
     expect(g.carryingAmulet()).toBe(true)
     // the mysterious force: sometimes sends the hero back down
     let forced = 0

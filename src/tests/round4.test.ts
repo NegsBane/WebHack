@@ -78,7 +78,7 @@ describe('the Planes of Water and Air', () => {
     let heroMoved = false
     for (let i = 0; i < 10; i++) {
       const before = { ...g.heroPos }
-      g.handleKey({ key: 's' })
+      g.runCommand('search')
       if (g.heroPos.x !== before.x || g.heroPos.y !== before.y) heroMoved = true
       // the hero stays in air
       expect(L.at(g.heroPos.x, g.heroPos.y).typ).toBe(Terrain.AIR)
@@ -95,7 +95,7 @@ describe('the Planes of Water and Air', () => {
     const L = g.level
     expect(L.flags.bubbles!.length).toBeGreaterThan(5)
     const start = L.flags.bubbles!.map(bb => `${bb.x},${bb.y}`).join(' ')
-    for (let i = 0; i < 30; i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 30; i++) g.runCommand('search')
     expect(L.flags.bubbles!.map(bb => `${bb.x},${bb.y}`).join(' ')).not.toBe(start)
   })
 })
@@ -128,7 +128,7 @@ describe('conflict, hallucination and vomiting', () => {
     for (let i = 0; i < 20; i++) {
       monsterManager.moveMonster(a.id, { x: x + 2, y, z: g.z })
       monsterManager.moveMonster(b.id, { x: x + 3, y, z: g.z })
-      g.handleKey({ key: 's' })
+      g.runCommand('search')
     }
     expect(a.currentHP < 200 || b.currentHP < 200).toBe(true)
   })
@@ -138,7 +138,7 @@ describe('conflict, hallucination and vomiting', () => {
     clear(g)
     const p = g.w.hero.inv.addItem(g.newObject(ObjectType.POT_HALLUCINATION, false))
     p.cursed = p.blessed = false
-    g.handleKey({ key: 'q' })
+    g.runCommand('quaff')
     g.handleKey({ key: p.invlet! })
     expect(history(g)).toMatch(/Oh wow! {2}Everything looks so cosmic!/)
     expect(g.hallucinating()).toBe(true)
@@ -149,7 +149,7 @@ describe('conflict, hallucination and vomiting', () => {
     for (let i = 0; i < 10; i++) names.add(g.monName(mon))
     expect(names.size).toBeGreaterThan(1)
     g.w.hero.timeouts.hallu = 1
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     expect(history(g)).toMatch(/Everything looks SO boring now\./)
     expect(g.monName(mon)).toBe('the newt')
   })
@@ -161,7 +161,7 @@ describe('conflict, hallucination and vomiting', () => {
     t.sick = 100
     t.sickVomitable = true
     g.makeVomiting(15)
-    for (let i = 0; i < 20; i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 20; i++) g.runCommand('search')
     expect(history(g)).toMatch(/You are feeling mildly nauseated\./)
     expect(history(g)).toMatch(/You are about to vomit\./)
     expect(t.sick).toBe(0)
@@ -170,7 +170,7 @@ describe('conflict, hallucination and vomiting', () => {
 
 describe('bones', () => {
   it('a dead hero leaves a level with a ghost and their things for a later game', () => {
-    try { localStorage.removeItem('webhack-bones') } catch { /* no storage */ }
+    try { localStorage.removeItem('webhack2-bones') } catch { /* no storage */ }
     // a normal-mode game dies on dungeon level 10
     const g = new GameEngine()
     g.newGame({ name: 'Ghosty', role: 'Valkyrie', race: 'Human', alignment: 'Neutral', mode: 'normal', seed: 61 })
@@ -185,7 +185,7 @@ describe('bones', () => {
     const swords = g.w.hero.inv.getItems().filter(o => o.otyp === ObjectType.LONG_SWORD).length
     expect(swords).toBe(1)
     Bones.savebones(g, 'killed by a jackal')
-    const saved = JSON.parse(localStorage.getItem('webhack-bones')!)
+    const saved = JSON.parse(localStorage.getItem('webhack2-bones')!)
     expect(Object.keys(saved)).toContain(Bones.bonesName(g, id))
     // a new game builds that level and finds the bones
     g2.changeLevelTo(depth)
@@ -196,7 +196,7 @@ describe('bones', () => {
     const objs = [...g2.level.objects.values()].flat()
     expect(objs.some(o => o.otyp === ObjectType.LONG_SWORD && !o.known)).toBe(true)
     // bones are used up
-    expect(Object.keys(JSON.parse(localStorage.getItem('webhack-bones') ?? '{}'))).not.toContain(Bones.bonesName(g, id))
+    expect(Object.keys(JSON.parse(localStorage.getItem('webhack2-bones') ?? '{}'))).not.toContain(Bones.bonesName(g, id))
   })
 
   it('no bones on special levels without a bones id, the bottom level or shallow levels', () => {
@@ -242,7 +242,7 @@ describe('monster item use (muse.c)', () => {
     for (let i = 0; i < 10 && !thrust; i++) {
       monsterManager.moveMonster(mon.id, { x: x + 3, y, z: g.z })
       mon.movePoints = 12
-      g.handleKey({ key: 's' })
+      g.runCommand('search')
       thrust = /thrusts/.test(history(g))
     }
     expect(history(g)).toMatch(/The hill orc thrusts a halberd\./)
@@ -256,7 +256,7 @@ describe('monster item use (muse.c)', () => {
     horn.spe = 5
     for (let i = 0; i < 5 && !/plays/.test(history(g)); i++) {
       monsterManager.moveMonster(orc.id, { x: x + 3, y, z: g.z })
-      g.handleKey({ key: 's' })
+      g.runCommand('search')
     }
     expect(history(g)).toMatch(/The hill orc plays a (fire )?horn!/)
     expect(horn.spe).toBeLessThan(5)
@@ -268,7 +268,7 @@ describe('monster item use (muse.c)', () => {
     gnome.confusedTimer = 20
     for (let i = 0; i < 5 && gnome.confusedTimer; i++) {
       gnome.movePoints = 12
-      g.handleKey({ key: 's' })
+      g.runCommand('search')
     }
     expect(history(g)).toMatch(/uses a unicorn horn!/)
     expect(gnome.confusedTimer).toBe(0)
@@ -283,7 +283,7 @@ describe('monster item use (muse.c)', () => {
       const whip = give(g, m, ObjectType.BULLWHIP)
       m.mwOid = whip.oid
       m.movePoints = 12
-      g.handleKey({ key: 's' })
+      g.runCommand('search')
       gone = !g.w.hero.inv.weapon
       monsterManager.destroyMonster(m.id)
       g.w.hero.player.hitPoints = 500
@@ -304,7 +304,7 @@ describe('monster item use (muse.c)', () => {
     for (let i = 0; i < 5 && !/rumbles/.test(history(g)); i++) {
       monsterManager.moveMonster(mon.id, { x: x + 1, y, z: g.z })
       mon.movePoints = 12
-      g.handleKey({ key: 's' })
+      g.runCommand('search')
     }
     expect(history(g)).toMatch(/reads a scroll (labeled|of earth)/)
     expect(history(g)).toMatch(/The ceiling rumbles above the hill orc!/)
@@ -335,9 +335,7 @@ describe('thrones and sinks', () => {
     let vanished = false
     for (let seed = 1; seed <= 60; seed++) {
       const g = onFeature(Terrain.THRONE, seed)
-      g.handleKey({ key: '#' })
-      for (const ch of 'sit') g.handleKey({ key: ch })
-      g.handleKey({ key: 'Enter' })
+      g.runExtended('sit')
       // answer any prompt (a wish, a genocide) with Escape
       for (let i = 0; i < 3; i++) g.handleKey({ key: 'Escape' })
       const msgs = history(g)
@@ -363,7 +361,7 @@ describe('thrones and sinks', () => {
       g.level.at(x + 1, y).typ = Terrain.THRONE
       g.w.hero.luck = 3
       for (let i = 0; i < 5 && !loot; i++) {
-        g.handleKey({ key: 'd', ctrl: true })
+        g.runExtended('kick')
         g.handleKey({ key: 'l' })
         loot = /You kick loose some ornamental coins and gems!/.test(history(g))
       }
@@ -379,7 +377,7 @@ describe('thrones and sinks', () => {
     const g = onFeature(Terrain.SINK)
     let drinks = 0
     for (let i = 0; i < 30 && g.level.at(g.heroPos.x, g.heroPos.y).typ === Terrain.SINK; i++) {
-      g.handleKey({ key: 'q' })
+      g.runCommand('quaff')
       g.handleKey({ key: 'y' })
       for (let j = 0; j < 3; j++) g.handleKey({ key: 'Escape' })
       drinks++
@@ -389,16 +387,14 @@ describe('thrones and sinks', () => {
 
     const g2 = onFeature(Terrain.SINK)
     const ring = g2.w.hero.inv.addItem(g2.newObject(ObjectType.RIN_SEARCHING, false))
-    g2.handleKey({ key: 'd' })
-    g2.handleKey({ key: ring.invlet! })
+    g2.inventoryAction('drop', [ring.oid])
     expect(history(g2)).toMatch(/You drop .* down the drain\./)
     expect(history(g2)).toMatch(/got lost in the sink, but there it is!/)
     expect(g2.w.knowledge.isKnown(ObjectType.RIN_SEARCHING)).toBe(true)
     expect(g2.level.objectsAt(g2.heroPos.x, g2.heroPos.y)).toContain(ring)
 
     const ring2 = g2.w.hero.inv.addItem(g2.newObject(ObjectType.RIN_FIRE_RESISTANCE, false))
-    g2.handleKey({ key: 'd' })
-    g2.handleKey({ key: ring2.invlet! })
+    g2.inventoryAction('drop', [ring2.oid])
     expect(history(g2)).toMatch(/The hot water faucet flashes brightly for a moment\./)
     expect(g2.w.hero.inv.getItems()).not.toContain(ring2)
   })
@@ -410,7 +406,7 @@ describe('thrones and sinks', () => {
       const { x, y } = g.heroPos
       g.level.at(x + 1, y).typ = Terrain.SINK
       for (let i = 0; i < 6; i++) {
-        g.handleKey({ key: 'd', ctrl: true })
+        g.runExtended('kick')
         g.handleKey({ key: 'l' })
       }
       const msgs = history(g)
@@ -434,22 +430,22 @@ describe('auto-save (checkpoint)', () => {
     const g = new GameEngine()
     g.newGame({ name: 'Saver', role: 'Valkyrie', race: 'Human', alignment: 'Neutral', mode: 'wizard', seed: 7 })
     // the first turn checkpoints the new level
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     await saveFlagBecomes(true)
     // a sink's looted flags survive the save
     g.level.at(g.heroPos.x, g.heroPos.y).looted = 5
-    for (let i = 0; i < 4; i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 4; i++) g.runCommand('search')
     g.checkpoint(true)
     const g2 = new GameEngine()
     expect(await g2.restoreSavedGame()).toBe(true)
     expect(g2.w.turn).toBe(g.w.turn)
     expect(g2.gameMode).toBe('wizard')
     expect(g2.level.at(g2.heroPos.x, g2.heroPos.y).looted).toBe(5)
-    g2.handleKey({ key: 's' })
+    g2.runCommand('search')
     expect(g2.w.turn).toBe(g.w.turn + 1)
     // the restored game checkpoints again on its next level change
     g2.changeLevelTo(2)
-    g2.handleKey({ key: 's' })
+    g2.runCommand('search')
     await saveFlagBecomes(true)
     // death deletes it, even with a checkpoint still being written
     g2.checkpoint()
@@ -464,7 +460,7 @@ describe('auto-save (checkpoint)', () => {
     const g = new GameEngine()
     g.newGame({ name: 'NoSave', role: 'Valkyrie', race: 'Human', alignment: 'Neutral', mode: 'normal', seed: 8 })
     g.setOption('checkpoint', false)
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     g.checkpoint(true)
     await new Promise(r => setTimeout(r, 20))
     const g2 = new GameEngine()

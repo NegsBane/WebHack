@@ -33,7 +33,7 @@ export function artiSpeak(g: GameEngine, obj: ItemInstance): void {
   const truth = obj.blessed ? 1 : obj.cursed ? -1 : g.rng.rn2(2) ? 1 : -1
   const list = truth > 0 ? RUMORS_TRUE : RUMORS_FALSE
   g.pline(`${the(xname(obj, g.w.knowledge)).replace(/^t/, 'T')} whispers:`)
-  g.pline(`"${list[g.rng.rn2(list.length)] ?? 'NetHack rumors file closed for renovation.'}"`)
+  g.pline(`"${list[g.rng.rn2(list.length)] ?? 'WebHack rumors file closed for renovation.'}"`)
 }
 
 /** doinvoke() */

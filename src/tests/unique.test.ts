@@ -120,7 +120,7 @@ describe('doors and digging', () => {
     L.at(x + 2, y).door = DoorState.LOCKED
     const giant = spawn(g, 'hill giant', 3, { hostile: true })
     giant.aiState = 2
-    for (let i = 0; i < 30 && L.at(x + 2, y).door === DoorState.LOCKED; i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 30 && L.at(x + 2, y).door === DoorState.LOCKED; i++) g.runCommand('search')
     expect([DoorState.BROKEN, DoorState.NODOOR]).toContain(L.at(x + 2, y).door)
     expect(history(g)).toMatch(/smashes down a door|door crash open/)
   })
@@ -137,7 +137,7 @@ describe('doors and digging', () => {
     const dwarf = spawn(g, 'dwarf', 4, { hostile: true, noInventory: true })
     dwarf.aiState = 2
     dwarf.minvent = [g.newObject(ObjectType.PICK_AXE, false)]
-    for (let i = 0; i < 40 && L.at(x + 2, y).typ === Terrain.STONE && L.at(x + 2, y - 1).typ === Terrain.STONE && L.at(x + 2, y + 1).typ === Terrain.STONE; i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 40 && L.at(x + 2, y).typ === Terrain.STONE && L.at(x + 2, y - 1).typ === Terrain.STONE && L.at(x + 2, y + 1).typ === Terrain.STONE; i++) g.runCommand('search')
     const dug = [y - 1, y, y + 1].some(yy => L.at(x + 2, yy).typ === Terrain.CORR || L.at(x + 3, yy).typ === Terrain.CORR)
     expect(dug).toBe(true)
   })

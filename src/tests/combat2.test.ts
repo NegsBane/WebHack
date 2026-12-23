@@ -35,19 +35,19 @@ describe('two-weapon combat', () => {
     const inv = g.w.hero.inv
     const dagger = inv.getItems().find(o => o.otyp === ObjectType.DAGGER)!
     const sword = inv.weapon!
-    // wield the dagger, then swap: the sword becomes the secondary weapon
+    // wield the dagger, then equip the alternate sword: the two swap
     inv.wield(dagger)
     inv.setSwapWeapon(sword)
     expect(g.itemName(sword)).toMatch(/\(alternate weapon; not wielded\)/)
-    g.handleKey({ key: 'x' })
+    g.inventoryAction('wield', [sword.oid])
     expect(inv.weapon).toBe(sword)
     expect(inv.swapWeapon).toBe(dagger)
     // a shield is in the way
-    g.handleKey({ key: 'X' })
+    g.runCommand('twoweapon')
     expect(history(g)).toMatch(/You can't use two weapons while wearing a shield\./)
     const shield = inv.getItems().find(o => o.otyp === ObjectType.SMALL_SHIELD)!
     inv.takeOff(shield)
-    g.handleKey({ key: 'X' })
+    g.runCommand('twoweapon')
     expect(history(g)).toMatch(/You begin two-weapon combat\./)
     expect(inv.twoweap).toBe(true)
     expect(g.itemName(dagger)).toMatch(/\(wielded in other hand\)/)
@@ -60,15 +60,41 @@ describe('two-weapon combat', () => {
     const msgs = g.w.messageHistory.slice(before).join(' ')
     expect((msgs.match(/You (hit|miss) the hill giant/g) ?? []).length).toBe(2)
     expect(g.w.hero.skills[P.P_TWO_WEAPON_COMBAT].advance).toBeGreaterThanOrEqual(0)
-    g.handleKey({ key: 'X' })
+    g.runCommand('twoweapon')
     expect(history(g)).toMatch(/You switch to your primary weapon\./)
+  })
+
+  it('readying an alternate weapon from the inventory menu lets an Archeologist two-weapon', () => {
+    const g = newEngine('Archeologist')
+    const inv = g.w.hero.inv
+    const whip = inv.weapon!
+    expect(whip.otyp).toBe(ObjectType.BULLWHIP)
+    const dagger = inv.addItem(g.newObject(ObjectType.ORCISH_DAGGER, false))
+    dagger.cursed = false
+    // no alternate weapon yet: the left hand is empty
+    g.runCommand('twoweapon')
+    expect(history(g)).toMatch(/Your left hand is empty\./)
+    const line = g.getView().inventory!.find(l => l.oid === dagger.oid)!
+    expect(line.actions!.map(a => a.id)).toContain('ready')
+    g.inventoryAction('ready', [dagger.oid])
+    expect(inv.swapWeapon).toBe(dagger)
+    expect(inv.weapon).toBe(whip)
+    expect(g.itemName(dagger)).toMatch(/\(alternate weapon; not wielded\)/)
+    g.runCommand('twoweapon')
+    expect(history(g)).toMatch(/You begin two-weapon combat\./)
+    expect(g.getView().twoWeapon).toBe(true)
+    // readying a different alternate ends two-weapon combat
+    const knife = inv.addItem(g.newObject(ObjectType.KNIFE, false))
+    g.inventoryAction('ready', [knife.oid])
+    expect(inv.twoweap).toBe(false)
+    expect(inv.swapWeapon).toBe(knife)
   })
 
   it('roles without a second weapon attack can\'t', () => {
     const g = newEngine('Healer')
     const inv = g.w.hero.inv
     inv.setSwapWeapon(inv.addItem(g.newObject(ObjectType.SCALPEL, false)))
-    g.handleKey({ key: 'X' })
+    g.runCommand('twoweapon')
     expect(history(g)).toMatch(/Healers aren't able to use two weapons at once\./)
   })
 })
@@ -89,8 +115,8 @@ describe('riding', () => {
     let mounted = false
     for (let i = 0; i < 20 && !mounted; i++) mounted = Steed.mountSteed(g, pony, false)
     expect(mounted).toBe(true)
-    // ^D: kick the steed
-    g.handleKey({ key: 'd', ctrl: true })
+    // Kick, mounted: kick the steed
+    g.runExtended('kick')
     g.handleKey({ key: 'y' })
     expect(history(g)).toMatch(/You kick the saddled pony\.|You kick your pony\.|You kick the pony\./)
     expect(/gallops!/.test(history(g)) || g.w.hero.usteed === undefined).toBe(true)
@@ -118,9 +144,7 @@ describe('hiding and mimicking', () => {
     clearAround(g)
     Poly.polymon(g, pm('rock piercer'))
     expect(g.w.hero.upolyd).toBe(pm('rock piercer'))
-    g.handleKey({ key: '#' })
-    for (const ch of 'monster') g.handleKey({ key: ch })
-    g.handleKey({ key: 'Enter' })
+    g.runExtended('monster')
     expect(history(g)).toMatch(/You are now hiding on the ceiling\./)
     expect(g.w.hero.uundetected).toBe(true)
     const jackal = makemon(g.rng, pm('jackal'), g.heroPos.x + 1, g.heroPos.y, g.level, g.heroForMonsters(), g.w.turn)!
@@ -133,9 +157,7 @@ describe('hiding and mimicking', () => {
     const g = newEngine()
     clearAround(g)
     Poly.polymon(g, pm('small mimic'))
-    g.handleKey({ key: '#' })
-    for (const ch of 'monster') g.handleKey({ key: ch })
-    g.handleKey({ key: 'Enter' })
+    g.runExtended('monster')
     expect(history(g)).toMatch(/You are now mimicking a strange object\./)
     expect(g.getView().map[g.heroPos.y][g.heroPos.x].ch).toBe(']')
     const jackal = makemon(g.rng, pm('jackal'), g.heroPos.x + 1, g.heroPos.y, g.level, g.heroForMonsters(), g.w.turn)!

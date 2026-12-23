@@ -47,9 +47,9 @@ describe('tins and eggs', () => {
     setTinVariety(g.rng, tin, 5) // boiled
     expect(g.itemName(tin)).toMatch(/tin/)
     const hunger = g.w.hero.hunger
-    g.handleKey({ key: 'e' })
+    g.runCommand('eat')
     g.handleKey({ key: tin.invlet! })
-    for (let i = 0; i < 60 && !/smells like/.test(history(g)); i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 60 && !/smells like/.test(history(g)); i++) g.runCommand('search')
     expect(history(g)).toMatch(/It smells like newts\./)
     g.handleKey({ key: 'y' })
     expect(history(g)).toMatch(/You consume boiled newt\./)
@@ -63,9 +63,9 @@ describe('tins and eggs', () => {
     tin.spe = 1
     tin.blessed = true
     g.w.hero.player.attributes.strength = 12
-    g.handleKey({ key: 'e' })
+    g.runCommand('eat')
     g.handleKey({ key: tin.invlet! })
-    for (let i = 0; i < 60 && !/spinach/.test(history(g)); i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 60 && !/spinach/.test(history(g)); i++) g.runCommand('search')
     g.handleKey({ key: 'y' })
     expect(history(g)).toMatch(/This makes you feel like Popeye!/)
     expect(g.w.hero.player.attributes.strength).toBeGreaterThan(12)
@@ -90,7 +90,7 @@ describe('tins and eggs', () => {
     const corpse = g.newObject(ObjectType.CORPSE, false)
     corpse.corpsenm = pm('jackal')
     g.level.placeObject(corpse, g.heroPos.x, g.heroPos.y)
-    g.handleKey({ key: 'a' })
+    g.runExtended('apply')
     g.handleKey({ key: kit.invlet! })
     g.handleKey({ key: 'y' })
     const tin = g.w.hero.inv.getItems().find(o => o.otyp === ObjectType.TIN)!
@@ -107,7 +107,7 @@ describe('scrolls', () => {
     clearAround(g)
     const s = give(g, ObjectType.SCR_EARTH)
     s.blessed = true
-    g.handleKey({ key: 'r' })
+    g.runCommand('read')
     g.handleKey({ key: s.invlet! })
     expect(history(g)).toMatch(/The ceiling rumbles around you!/)
     let boulders = 0
@@ -120,14 +120,14 @@ describe('scrolls', () => {
     clearAround(g, 6)
     g.updateVision()
     const s = give(g, ObjectType.SCR_STINKING_CLOUD)
-    g.handleKey({ key: 'r' })
+    g.runCommand('read')
     g.handleKey({ key: s.invlet! })
     for (let i = 0; i < 4; i++) g.handleKey({ key: 'l' })
     g.handleKey({ key: '.' })
     expect(gasCloudAt(g.level, g.heroPos.x + 4, g.heroPos.y)).toBeTruthy()
     const jackal = makemon(g.rng, pm('jackal'), g.heroPos.x + 4, g.heroPos.y, g.level, g.heroForMonsters(), g.w.turn)!
     jackal.currentHP = 3
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     expect(jackal.currentHP <= 0 || !monsterManager.getMonstersOnLevel(g.z).includes(jackal)).toBe(true)
   })
 
@@ -135,7 +135,7 @@ describe('scrolls', () => {
     const g = newEngine()
     clearAround(g, 5)
     const s = give(g, ObjectType.SCR_PUNISHMENT)
-    g.handleKey({ key: 'r' })
+    g.runCommand('read')
     g.handleKey({ key: s.invlet! })
     expect(history(g)).toMatch(/You are being punished for your misbehavior!/)
     expect(g.w.hero.punished).toBeTruthy()
@@ -161,7 +161,7 @@ describe('wands', () => {
     wand.spe = 4
     const jackal = makemon(g.rng, pm('jackal'), g.heroPos.x + 1, g.heroPos.y, g.level, g.heroForMonsters(), g.w.turn)!
     g.w.hero.player.hitPoints = g.w.hero.player.maxHitPoints = 500
-    g.handleKey({ key: 'a' })
+    g.runExtended('apply')
     g.handleKey({ key: wand.invlet! })
     expect(g.getView().prompt).toMatch(/Are you really sure you want to break/)
     g.handleKey({ key: 'y' })
@@ -202,11 +202,11 @@ describe('potions', () => {
     const g = newEngine()
     const p = give(g, ObjectType.POT_LEVITATION)
     p.blessed = true
-    g.handleKey({ key: 'q' })
+    g.runCommand('quaff')
     g.handleKey({ key: p.invlet! })
     expect(history(g)).toMatch(/You start to float in the air!/)
     expect(g.w.hero.timeouts.levitation).toBeGreaterThan(200)
-    g.handleKey({ key: '>' })
+    g.runCommand('stairs')
     expect(g.w.hero.timeouts.levitation).toBe(0)
     expect(history(g)).toMatch(/You float gently to the floor\./)
   })

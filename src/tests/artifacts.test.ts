@@ -118,8 +118,7 @@ describe('fountains and dipping', () => {
     water.cursed = false
     const d = g.w.hero.inv.addItem(dagger)
     const w = g.w.hero.inv.addItem(water)
-    g.handleKey({ key: '#' })
-    type(g, 'dip')
+    g.runExtended('dip')
     g.handleKey({ key: d.invlet! })
     g.handleKey({ key: w.invlet! })
     expect(d.blessed).toBe(true)

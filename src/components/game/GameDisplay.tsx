@@ -16,8 +16,7 @@ import { Color } from '../../types/graphics'
 import type { MapGlyph } from '../../game/GameEngine'
 import type { EffectFrame } from '../../game/Anim'
 import { GraphicsUtils } from '../../types/graphics'
-import { TILE_SIZE, TILE_COLUMNS } from '../../data/generated/tileData'
-import tilesUrl from '../../assets/nhtiles.png'
+import { TILE_COLUMNS } from '../../data/generated/tileData'
 
 interface GameDisplayProps {
   map: MapGlyph[][]          // [y][x]
@@ -30,8 +29,8 @@ interface GameDisplayProps {
   onCellClick?: (x: number, y: number) => void
   /** missiles, rays and explosions to play over the map */
   effects?: { seq: number; frames: EffectFrame[] }
-  /** tiled_map: draw with the tiles, each square tileCell pixels */
-  tiles?: boolean
+  /** the tiles option: draw with this tile sheet (tiles `size` pixels square), each square tileCell pixels */
+  tiles?: { url: string; size: number }
   tileCell?: number
 }
 
@@ -45,8 +44,9 @@ function toColor(c: number): Color {
   return c as Color
 }
 
-export const GameDisplay: React.FC<GameDisplayProps> = ({ map, cursor, cellWidth = 11, cellHeight = 20, color = true, onCellClick, effects, tiles = false, tileCell = 16 }) => {
+export const GameDisplay: React.FC<GameDisplayProps> = ({ map, cursor, cellWidth = 11, cellHeight = 20, color = true, onCellClick, effects, tiles, tileCell = 16 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const tiled = !!tiles
   /** the overlay being shown (an animation frame), drawn on top of the map */
   const [overlay, setOverlay] = useState<EffectFrame | null>(null)
   const played = useRef(0)
@@ -76,7 +76,7 @@ export const GameDisplay: React.FC<GameDisplayProps> = ({ map, cursor, cellWidth
   // text mode: the display manager draws the characters
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas || tiles) return
+    if (!canvas || tiled) return
     canvas.width = COLS * cellWidth
     canvas.height = ROWS * cellHeight
     displayManager.initialize({
@@ -94,16 +94,20 @@ export const GameDisplay: React.FC<GameDisplayProps> = ({ map, cursor, cellWidth
       canvas
     })
     return () => displayManager.shutdown()
-  }, [cellWidth, cellHeight, tiles])
+  }, [cellWidth, cellHeight, tiled])
 
-  // tiled_map: the tile sheet, loaded once
+  // the tile sheet, loaded when the tiles option picks it
+  const tileUrl = tiles?.url
+  const tileSize = tiles?.size ?? 16
   const [sheet, setSheet] = useState<HTMLImageElement | null>(null)
   useEffect(() => {
-    if (!tiles || sheet) return
+    if (!tileUrl) return
+    let live = true
     const img = new Image()
-    img.onload = () => setSheet(img)
-    img.src = tilesUrl
-  }, [tiles, sheet])
+    img.onload = () => { if (live) setSheet(img) }
+    img.src = tileUrl
+    return () => { live = false }
+  }, [tileUrl])
 
   useEffect(() => {
     if (!map.length) return
@@ -128,8 +132,8 @@ export const GameDisplay: React.FC<GameDisplayProps> = ({ map, cursor, cellWidth
         for (let x = 0; x < COLS; x++) {
           const g = cellAt(x, y)
           const px = x * ts, py = y * ts
-          if (g.tile !== undefined && sheet) {
-            ctx.drawImage(sheet, (g.tile % TILE_COLUMNS) * TILE_SIZE, Math.floor(g.tile / TILE_COLUMNS) * TILE_SIZE, TILE_SIZE, TILE_SIZE, px, py, ts, ts)
+          if (g.tile !== undefined && sheet && sheet.width === TILE_COLUMNS * tileSize) {
+            ctx.drawImage(sheet, (g.tile % TILE_COLUMNS) * tileSize, Math.floor(g.tile / TILE_COLUMNS) * tileSize, tileSize, tileSize, px, py, ts, ts)
           } else if (g.ch && g.ch !== ' ') {
             // no tile for it: its character
             ctx.fillStyle = g.rgb ?? GraphicsUtils.colorToCSS(color ? toColor(g.color) : Color.GRAY)
@@ -182,7 +186,7 @@ export const GameDisplay: React.FC<GameDisplayProps> = ({ map, cursor, cellWidth
       needsRedraw: true, dirtyRegions: new Set()
     }
     displayManager.drawMap(display)
-  }, [map, cursor, color, overlay, tiles, sheet, tileCell])
+  }, [map, cursor, color, overlay, tiles, sheet, tileSize, tileCell])
 
   return (
     <canvas

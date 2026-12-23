@@ -122,12 +122,13 @@ describe('turns and movement', () => {
   it('advances time only when the hero acts', () => {
     const g = start()
     const t0 = g.w.turn
-    press(g, 'i')
+    // a look at the map (cancelled) takes no time
+    g.runCommand('whatis')
     g.handleKey({ key: 'Escape' })
     expect(g.w.turn).toBe(t0)
-    press(g, '.')
+    g.runCommand('rest')
     expect(g.w.turn).toBe(t0 + 1)
-    press(g, '5s')
+    for (let i = 0; i < 5; i++) g.runCommand('search')
     expect(g.w.turn).toBeGreaterThanOrEqual(t0 + 2)
   })
 
@@ -158,7 +159,7 @@ describe('melee combat', () => {
     const spot = adjacentFree(g)
     g.createMonsterAt('jackal', spot.x, spot.y)
     const hp0 = g.w.hero.player.hitPoints
-    for (let i = 0; i < 20; i++) press(g, 's')
+    for (let i = 0; i < 20; i++) g.runCommand('search')
     expect(g.w.hero.player.hitPoints).toBeLessThan(hp0)
   })
 
@@ -181,7 +182,7 @@ describe('items', () => {
     const g = start()
     g.w.hero.hunger = 300
     const ration = g.w.hero.inv.getItems().find(i => i.otyp === ObjectType.FOOD_RATION)!
-    press(g, 'e')
+    g.runCommand('eat')
     press(g, ration.invlet!)
     expect(g.w.hero.hunger).toBeGreaterThan(900)
   })
@@ -191,7 +192,7 @@ describe('items', () => {
     const potion = g.newObject(ObjectType.POT_HEALING, false)
     const stack = g.w.hero.inv.addItem(potion)
     g.w.hero.player.hitPoints = 1
-    press(g, 'q')
+    g.runCommand('quaff')
     press(g, stack.invlet!)
     expect(g.w.hero.player.hitPoints).toBeGreaterThan(1)
     expect(g.w.knowledge.isKnown(ObjectType.POT_HEALING)).toBe(true)
@@ -203,10 +204,9 @@ describe('items', () => {
     g.level.objects.delete(`${x},${y}`)
     const gem = g.newObject(ObjectType.RUBY, false)
     g.level.placeObject(gem, x, y)
-    press(g, ',')
+    g.runCommand('pickup')
     expect(g.w.hero.inv.getItems()).toContain(gem)
-    press(g, 'd')
-    press(g, gem.invlet!)
+    g.inventoryAction('drop', [gem.oid])
     expect(g.level.objectsAt(x, y)).toContain(gem)
   })
 
@@ -215,7 +215,7 @@ describe('items', () => {
     const spot = adjacentFree(g)
     const mon = g.createMonsterAt('lichen', spot.x, spot.y)!
     const dagger = g.w.hero.inv.getItems().find(i => i.otyp === ObjectType.DAGGER)!
-    press(g, 't')
+    g.runCommand('throw')
     press(g, dagger.invlet!)
     press(g, DIR_KEY[`${spot.dx},${spot.dy}`])
     // the dagger left the inventory and either hit (and may have broken) or landed on the floor
@@ -244,7 +244,7 @@ describe('doors and searching', () => {
     loc.typ = Terrain.DOOR
     loc.door = DoorState.CLOSED
     for (let i = 0; i < 20 && loc.door === DoorState.CLOSED; i++) {
-      press(g, 'o')
+      g.runCommand('door')
       press(g, DIR_KEY[`${spot.dx},${spot.dy}`])
     }
     expect(loc.door).toBe(DoorState.ISOPEN)
@@ -257,9 +257,7 @@ describe('the gods and dying', () => {
     g.w.hero.prayerTimeout = 0
     g.w.hero.alignRecord = 10
     g.w.hero.player.hitPoints = 1
-    g.handleKey({ key: '#' })
-    for (const k of 'pray') g.handleKey({ key: k })
-    g.handleKey({ key: 'Enter' })
+    g.runExtended('pray')
     g.handleKey({ key: 'y' })
     expect(g.w.hero.player.hitPoints).toBe(g.w.hero.player.maxHitPoints)
   })
@@ -277,7 +275,10 @@ describe('the gods and dying', () => {
     for (let i = 0; i < 40 && !g.w.hero.timeouts.stoned && g.getView().phase === 'playing'; i++) press(g, DIR_KEY[`${spot.dx},${spot.dy}`])
     expect(g.w.hero.timeouts.stoned > 0 || g.isGameOver()).toBe(true)
     // rest until dead, then decline the end-of-game questions
-    for (let i = 0; i < 10 && g.getView().phase === 'playing'; i++) press(g, g.isGameOver() ? 'q' : '.')
+    for (let i = 0; i < 10 && g.getView().phase === 'playing'; i++) {
+      if (g.isGameOver()) press(g, 'q')
+      else g.runCommand('rest')
+    }
     expect(g.getView().phase).toBe('gameover')
     expect(g.getView().gameOver?.lines.join(' ')).toMatch(/stone/i)
   })
@@ -303,10 +304,10 @@ describe('stairs and saving', () => {
     const L1 = g.level
     g.w.hero.player.position = { ...L1.dnstair! }
     g.updateVision()
-    press(g, '>')
+    g.runCommand('stairs')
     expect(g.w.depth).toBe(2)
     expect(g.heroPos).toEqual(g.level.upstair)
-    press(g, '<')
+    g.runCommand('stairs')
     expect(g.w.depth).toBe(1)
     expect(g.level).toBe(L1)
   })

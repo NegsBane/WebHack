@@ -61,7 +61,7 @@ describe('vaults', () => {
     g.w.hero.player.maxHitPoints = g.w.hero.player.hitPoints = 500
     let guard: ReturnType<typeof Vault.findgd>
     for (let i = 0; i < 40 && !guard; i++) {
-      g.handleKey({ key: 's' })
+      g.runCommand('search')
       guard = Vault.findgd(g)
     }
     expect(guard).toBeTruthy()
@@ -82,7 +82,7 @@ describe('vaults', () => {
       if (gp.x && Math.max(Math.abs(gp.x - g.heroPos.x), Math.abs(gp.y - g.heroPos.y)) > 1 || (gp.x && (e.ogx !== gp.x || e.ogy !== gp.y) && !(e.ogx === g.heroPos.x && e.ogy === g.heroPos.y))) {
         if (e.ogx) g.teleportHeroTo(e.ogx, e.ogy)
       }
-      g.handleKey({ key: 's' })
+      g.runCommand('search')
       if (Vault.vaultOccupied(g) < 0) out = true
       guard = monsterManager.getMonstersOnLevel(g.z).find(m => m.isgd)
       // once the guard is gone, walk away so its corridor can close
@@ -107,7 +107,7 @@ describe('vaults', () => {
     const { g, room } = findVault()
     const r = g.level.rooms[room]
     g.teleportHeroTo(r.lx, r.ly)
-    for (let i = 0; i < 40 && !Vault.findgd(g); i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 40 && !Vault.findgd(g); i++) g.runCommand('search')
     type(g, 'Croesus')
     expect(messages(g)).toMatch(/Oh, yes, of course\. {2}Sorry to have disturbed you\./)
     expect(Vault.findgd(g)).toBeFalsy()
@@ -170,7 +170,7 @@ describe('the town watch', () => {
     for (let i = 0; i < 30 && w.disposition === MonsterDisposition.PEACEFUL; i++) {
       L.at(x + 1, y).door = DoorState.LOCKED
       L.at(x + 1, y).typ = Terrain.DOOR
-      g.handleKey({ key: 'd', ctrl: true })
+      g.runExtended('kick')
       g.handleKey({ key: 'l' })
     }
     expect(g.w.messageHistory.join(' ')).toMatch(/yells:[\s\S]*Hey, stop damaging that door![\s\S]*Halt, (vandal|thief)!/)

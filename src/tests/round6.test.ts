@@ -35,7 +35,7 @@ const fight = (g: GameEngine, n: number, stop: () => boolean) => {
   const dir = side(g) > 0 ? 'l' : 'h'
   for (let i = 0; i < n && !stop(); i++) {
     g.w.hero.player.hitPoints = 500
-    g.handleKey({ key: 'F' })
+    g.runCommand('fight')
     g.handleKey({ key: dir })
   }
 }
@@ -106,7 +106,7 @@ describe('erosion', () => {
     for (let i = 0; i < 60 && !h.inv.getItems().some(o => h.inv.isWorn(o) && (o.oeroded ?? 0) > 0); i++) {
       monsterManager.moveMonster(mon.id, { x: g.heroPos.x + side(g), y: g.heroPos.y, z: g.z })
       h.player.hitPoints = 500
-      g.handleKey({ key: 's' })
+      g.runCommand('search')
     }
     expect(history(g)).toMatch(/Your .* rusts!/)
     monsterManager.destroyMonster(mon.id)
@@ -128,13 +128,13 @@ describe('erosion', () => {
     can.cursed = false
     can.spe = 5
     const sword = g.w.hero.inv.weapon!
-    g.handleKey({ key: 'a' })
+    g.runExtended('apply')
     g.handleKey({ key: can.invlet! })
     g.handleKey({ key: sword.invlet! })
     expect(history(g)).toMatch(/You cover your long sword with a thick layer of grease\./)
     expect(sword.greased).toBe(true)
     expect(can.spe).toBe(4)
-    g.handleKey({ key: 'a' })
+    g.runExtended('apply')
     g.handleKey({ key: can.invlet! })
     g.handleKey({ key: '-' })
     expect(history(g)).toMatch(/You coat your (fingers|gloves) with grease\./)
@@ -160,7 +160,7 @@ describe('monsters hiding under objects', () => {
     expect(snake.mundetected).toBe(false)
     snake.mundetected = true
     snake.aiState = MonsterAIState.SLEEPING
-    for (let i = 0; i < 20 && snake.mundetected; i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 20 && snake.mundetected; i++) g.runCommand('search')
     expect(snake.mundetected).toBe(false)
     expect(history(g)).toMatch(/You find a snake\.|A snake was hidden under/)
   })
@@ -215,7 +215,7 @@ describe('the steed', () => {
     g.level.placeObject(apple, g.heroPos.x, g.heroPos.y)
     for (let i = 0; i < 10 && g.level.objectsAt(g.heroPos.x, g.heroPos.y).includes(apple); i++) {
       pony.edog.hungrytime = g.w.turn - 1
-      g.handleKey({ key: 's' })
+      g.runCommand('search')
     }
     expect(history(g)).toMatch(/Your pony eats an apple\.|The pony eats an apple\./)
   })
@@ -223,9 +223,7 @@ describe('the steed', () => {
 
 describe('conduct', () => {
   const window = (g: GameEngine) => {
-    g.handleKey({ key: '#' })
-    for (const ch of 'conduct') g.handleKey({ key: ch })
-    g.handleKey({ key: 'Enter' })
+    g.runExtended('conduct')
     const w = g.getView().overlay
     g.handleKey({ key: 'Escape' })
     return JSON.stringify(w)
@@ -243,7 +241,7 @@ describe('conduct', () => {
     expect(w).toMatch(/You have used no wishes\./)
     // an apple keeps a vegan diet; a jackal corpse ends it
     const apple = h.inv.addItem(g.newObject(ObjectType.APPLE, false))
-    g.handleKey({ key: 'e' })
+    g.runCommand('eat')
     g.handleKey({ key: apple.invlet! })
     w = window(g)
     expect(w).toMatch(/You have followed a strict vegan diet\./)
@@ -251,14 +249,14 @@ describe('conduct', () => {
     corpse.corpsenm = pm('jackal')
     corpse.age = g.w.turn
     const c = h.inv.addItem(corpse)
-    g.handleKey({ key: 'e' })
+    g.runCommand('eat')
     g.handleKey({ key: c.invlet! })
-    for (let i = 0; i < 10; i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 10; i++) g.runCommand('search')
     w = window(g)
     expect(w).not.toMatch(/vegan|vegetarian/)
     // reading and wishing
     const scroll = h.inv.addItem(g.newObject(ObjectType.SCR_LIGHT, false))
-    g.handleKey({ key: 'r' })
+    g.runCommand('read')
     g.handleKey({ key: scroll.invlet! })
     g.handleKey({ key: 'w', ctrl: true })
     for (const ch of 'apple') g.handleKey({ key: ch })
@@ -277,7 +275,7 @@ describe('conduct', () => {
     corpse.corpsenm = pm('human')
     corpse.age = g.w.turn
     const c = h.inv.addItem(corpse)
-    g.handleKey({ key: 'e' })
+    g.runCommand('eat')
     g.handleKey({ key: c.invlet! })
     expect(history(g)).toMatch(/You cannibal! {2}You will regret this!/)
     expect(h.luck).toBeLessThanOrEqual(-2)
@@ -300,7 +298,7 @@ describe('scrolls, teleport control and hunger', () => {
     const s = g.w.hero.inv.addItem(g.newObject(otyp, false))
     s.blessed = how === 'blessed'
     s.cursed = how === 'cursed'
-    g.handleKey({ key: 'r' })
+    g.runCommand('read')
     g.handleKey({ key: s.invlet! })
     return s
   }
@@ -401,7 +399,7 @@ describe('scrolls, teleport control and hunger', () => {
     h.hunger = 900
     while (g.w.turn % 20 !== 3) g.w.turn++
     const before = h.hunger
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     const plain = before - h.hunger
     const ring = h.inv.addItem(g.newObject(ObjectType.RIN_PROTECTION, false))
     ring.spe = 2
@@ -409,7 +407,7 @@ describe('scrolls, teleport control and hunger', () => {
     h.inv.putOn(ring)
     while (g.w.turn % 20 !== 3) g.w.turn++
     const b2 = h.hunger
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     expect(b2 - h.hunger).toBeGreaterThan(plain)
   })
 })
@@ -421,23 +419,23 @@ describe('combat animations', () => {
     const dir = side(g) > 0 ? 'l' : 'h'
     const wand = h.inv.addItem(g.newObject(ObjectType.WAN_FIRE, false))
     wand.spe = 5
-    g.handleKey({ key: 'z' })
+    g.runCommand('zap')
     g.handleKey({ key: wand.invlet! })
     g.handleKey({ key: dir })
     const fx = g.getView().effects!
     expect(fx.frames.length).toBeGreaterThan(1)
     expect(fx.frames.flatMap(f => f.cells).every(c => c.ch === '-' && c.color === 9)).toBe(true)
     const dagger = h.inv.addItem(g.newObject(ObjectType.DAGGER, false))
-    g.handleKey({ key: 't' })
+    g.runCommand('throw')
     g.handleKey({ key: dagger.invlet! })
     g.handleKey({ key: dir })
     const fx2 = g.getView().effects!
     expect(fx2.seq).toBeGreaterThan(fx.seq)
     expect(fx2.frames[0].cells[0].ch).toBe(')')
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     expect(g.getView().effects).toBeUndefined()
     g.setOption('animations', false)
-    g.handleKey({ key: 'z' })
+    g.runCommand('zap')
     g.handleKey({ key: wand.invlet! })
     g.handleKey({ key: dir })
     expect(g.getView().effects).toBeUndefined()

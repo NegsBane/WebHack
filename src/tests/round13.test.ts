@@ -127,7 +127,7 @@ describe('tiles', () => {
   })
 
   it('map squares carry tiles: hero, monster, walls by region, altars, rays and explosions', () => {
-    const g = newEngine({ tiledMap: true })
+    const g = newEngine({ tileset: 'nh16' })
     const view = g.getView()
     expect(view.map[g.heroPos.y][g.heroPos.x].tile).toBe(MONSTER_TILES.valkyrie[1])
     const mon = makemon(g.rng, pm('jackal'), g.heroPos.x + side(g), g.heroPos.y, g.level, g.heroForMonsters(), g.w.turn, { noInventory: true, hostile: true })!

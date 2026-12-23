@@ -244,7 +244,7 @@ export function drinkfountain(g: GameEngine): void {
     switch (fate) {
       case 19:
         g.pline('You feel self-knowledgeable...')
-        g.doAttributes()
+        g.enlightenment()
         g.pline('The feeling subsides.')
         break
       case 20:

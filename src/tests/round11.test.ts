@@ -46,28 +46,23 @@ const give = (g: GameEngine, otyp: number, quan = 1) => {
 describe('hero sex and inventory listings', () => {
   it('the welcome names the sex for roles without a female title', () => {
     const g = newEngine('Archeologist', 17, 'female')
-    expect(history(g)).toMatch(/You are a neutral female human Archeologist\./)
+    expect(g.getView().greeting).toMatch(/You are a neutral female human Archeologist\./)
     expect(g.w.hero.female).toBe(true)
     const p = newEngine('Priest', 17, 'female')
-    expect(history(p)).toMatch(/You are a lawful human Priestess\./)
+    expect(p.getView().greeting).toMatch(/You are a lawful human Priestess\./)
     const v = newEngine('Valkyrie', 17, 'male')
     expect(v.w.hero.female).toBe(true)
   })
 
-  it(') [ = " ( * $ list what is in use', () => {
+  it('the inventory panel marks what is in use (in place of ) [ = " ( *)', () => {
     const g = newEngine()
-    keys(g, ')')
-    expect(history(g)).toMatch(/a - .*long sword \(weapon in hand\)\./)
-    keys(g, '=')
-    expect(history(g)).toMatch(/You are not wearing any rings\./)
-    keys(g, '"')
-    expect(history(g)).toMatch(/You are not wearing an amulet\./)
-    keys(g, '(')
-    expect(history(g)).toMatch(/You are not using any tools\./)
-    keys(g, '$')
-    expect(history(g)).toMatch(/Your wallet (is empty|contains \d+ zorkmids?)\./)
-    keys(g, '[')
-    expect(history(g)).toMatch(/small shield \(being worn\)/)
+    const inv = g.getView().inventory!
+    expect(inv.find(l => /long sword/.test(l.text))!.text).toMatch(/\(weapon in hand\)/)
+    expect(inv.find(l => /small shield/.test(l.text))!.text).toMatch(/\(being worn\)/)
+    expect(inv.find(l => /long sword/.test(l.text))!.inUse).toBe(true)
+    expect(inv.find(l => /small shield/.test(l.text))!.inUse).toBe(true)
+    expect(inv.find(l => /dagger \(alternate weapon/.test(l.text))!.inUse).toBe(true)
+    expect(inv.find(l => /food ration/.test(l.text))!.inUse).toBeUndefined()
   })
 })
 
@@ -85,27 +80,31 @@ describe('the quiver', () => {
   it('Q readies a stack and f fires it', () => {
     const g = newEngine()
     const darts = give(g, O.DART, 10)
-    keys(g, 'Q', darts.invlet!)
+    g.runCommand('quiver')
+    keys(g, darts.invlet!)
     expect(history(g)).toMatch(new RegExp(`${darts.invlet} - .*darts \\(at the ready\\)\\.`))
     expect(g.w.hero.inv.quiver).toBe(darts)
-    keys(g, 'f', side(g) > 0 ? 'l' : 'h')
+    g.runCommand('fire')
+    keys(g, side(g) > 0 ? 'l' : 'h')
     expect(darts.quan).toBeLessThan(10)
-    keys(g, 'Q', darts.invlet!)
+    g.runCommand('quiver')
+    keys(g, darts.invlet!)
     expect(history(g)).toMatch(/That ammunition is already readied!/)
-    keys(g, 'Q', '-')
+    g.runCommand('quiver')
+    keys(g, '-')
     expect(history(g)).toMatch(/You now have no ammunition readied\./)
   })
 
   it('f with an empty quiver asks, or autoquivers with the option', () => {
     const g = newEngine()
     g.w.hero.inv.setQuiver(null)
-    keys(g, 'f')
+    g.runCommand('fire')
     expect(history(g)).toMatch(/You have no ammunition readied\./)
     keys(g, 'Escape')
     g.options.autoquiver = true
     const daggers = g.w.hero.inv.getItems().find(o => o.otyp === O.DAGGER)!
     g.w.hero.inv.setSwapWeapon(null)
-    keys(g, 'f')
+    g.runCommand('fire')
     expect(history(g)).toMatch(new RegExp(`You ready: ${daggers.invlet} - .*dagger`))
     keys(g, 'Escape')
   })
@@ -113,11 +112,13 @@ describe('the quiver', () => {
   it('readying the wielded weapon asks first', () => {
     const g = newEngine()
     const sword = g.w.hero.inv.weapon!
-    keys(g, 'Q', sword.invlet!)
+    g.runCommand('quiver')
+    keys(g, sword.invlet!)
     expect(g.getView().prompt).toMatch(/You are wielding that\. {2}Ready it instead\?/)
     keys(g, 'n')
     expect(history(g)).toMatch(/remains wielded\./)
-    keys(g, 'Q', sword.invlet!, 'y')
+    g.runCommand('quiver')
+    keys(g, sword.invlet!, 'y')
     expect(history(g)).toMatch(/You are now empty handed\./)
     expect(g.w.hero.inv.quiver).toBe(sword)
   })
@@ -128,22 +129,22 @@ describe('looking at things', () => {
     const g = newEngine()
     const dog = place(g, 'jackal', 1, 0, { hostile: true })
     const dx = dog.position.x - g.heroPos.x
-    keys(g, ';', dx > 0 ? 'l' : 'h', '.')
+    g.runCommand('whatis')
+    keys(g, dx > 0 ? 'l' : 'h', '.')
     expect(history(g)).toMatch(/d {8}a dog or other canine \(jackal\)/)
-    keys(g, ';', '.')
+    g.runCommand('whatis')
+    keys(g, '.')
     expect(history(g)).toMatch(/@ {8}a human or elf \(human valkyrie called Tester\)/)
-    keys(g, ';', 'j', '.')
+    g.runCommand('whatis')
+    keys(g, 'j', '.')
     expect(history(g)).toMatch(/\. {8}a doorway or the floor of a room or .*\(floor of a room\)/)
   })
 
-  it('/ by symbol lists every meaning', () => {
+  it('a symbol lists every meaning', () => {
     const g = newEngine()
     expect(screenDescription(g, '#', null)).toMatch(/^# {8}an iron bars or a tree or a corridor or a lit corridor or a sink/)
     expect(screenDescription(g, '^', null)).toBe('^        a trap')
-    keys(g, '/', '?')
-    for (const c of 'd') g.handleKey({ key: c })
-    keys(g, 'Enter')
-    expect(history(g)).toMatch(/d {8}a dog or other canine/)
+    expect(screenDescription(g, 'd', null)).toMatch(/d {8}a dog or other canine/)
   })
 
   it('an altar shows its alignment', () => {
@@ -152,16 +153,18 @@ describe('looking at things', () => {
     g.level.at(x, y).typ = Terrain.ALTAR
     g.level.at(x, y).altarAlign = 1
     g.updateVision()
-    keys(g, ';', side(g) > 0 ? 'l' : 'h', '.')
+    g.runCommand('whatis')
+    keys(g, side(g) > 0 ? 'l' : 'h', '.')
     expect(history(g)).toMatch(/_ {8}an iron chain or an altar \(lawful altar\)/)
   })
 
-  it('& tells what a key does', () => {
+  it(';, /, &, ), [, =, " and ( are no longer commands', () => {
     const g = newEngine()
-    keys(g, '&', 'Q')
-    expect(history(g)).toMatch(/Q {7}Select ammunition for quiver/)
-    keys(g, '&', '~')
-    expect(history(g)).toMatch(/I've never heard of such commands\./)
+    for (const key of [';', '/', '&', ')', '[', '=', '"', '(']) {
+      keys(g, key)
+      expect(g.getView().prompt).toBeNull()
+      expect(g.getView().overlay).toBeNull()
+    }
   })
 
   it('#terrain shows the bare map until a pick', () => {
@@ -169,9 +172,8 @@ describe('looking at things', () => {
     const x = g.heroPos.x + side(g), y = g.heroPos.y
     g.level.placeObject(g.newObject(O.LONG_SWORD, false), x, y)
     g.updateVision()
-    keys(g, '#')
-    for (const c of 'terrain') g.handleKey({ key: c })
-    keys(g, 'Enter', 'a')
+    g.runExtended('terrain')
+    keys(g, 'a')
     expect(history(g)).toMatch(/Showing known terrain only\.\.\./)
     expect(g.getView().map[y][x].ch).toBe('.')
     expect(g.getView().map[g.heroPos.y][g.heroPos.x].ch).not.toBe('@')
@@ -181,11 +183,7 @@ describe('looking at things', () => {
 })
 
 describe('extended commands', () => {
-  const ext = (g: GameEngine, cmd: string) => {
-    keys(g, '#')
-    for (const c of cmd) g.handleKey({ key: c })
-    keys(g, 'Enter')
-  }
+  const ext = (g: GameEngine, cmd: Parameters<GameEngine['runExtended']>[0]) => g.runExtended(cmd)
 
   it('#adjust moves and swaps inventory letters', () => {
     const g = newEngine()
@@ -266,18 +264,18 @@ describe('extended commands', () => {
     expect(history(g)).toMatch(/Rubbing the electric lamp is not particularly rewarding\./)
   })
 
-  it('^T needs teleportitis and experience', () => {
+  it('teleport at will (the Teleport button, ^T in NetHack) needs teleportitis and experience', () => {
     const g = newEngine()
     g.gameMode = 'normal'
-    g.handleKey({ key: 't', ctrl: true })
+    g.runExtended('teleport')
     expect(history(g)).toMatch(/You don't know that spell\./)
     g.w.hero.player.intrinsics.add('teleportitis')
-    g.handleKey({ key: 't', ctrl: true })
+    g.runExtended('teleport')
     expect(history(g)).toMatch(/You are not able to teleport at will\./)
     g.w.hero.player.level = 12
     g.w.hero.player.energy = 50
     const before = { ...g.heroPos }
-    g.handleKey({ key: 't', ctrl: true })
+    g.runExtended('teleport')
     expect(g.w.hero.player.energy).toBe(20)
     expect(g.heroPos.x !== before.x || g.heroPos.y !== before.y).toBe(true)
   })
