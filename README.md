@@ -2,6 +2,8 @@
 
 A port of NetHack 3.6.7 to the browser, written in TypeScript and React. The monster and object tables are generated from NetHack's own C source, and the game rules are ported function by function (each module names the `*.c` functions it follows).
 
+**[Play it in your browser](https://negsbane.github.io/WebHack/)**
+
 ## Status
 
 **Playable.** You can create any of the 13 roles and start with your pet, explore the Dungeons of Doom, the Gnomish Mines (with Minetown and Mines' End) and Sokoban, consult the Oracle, cross Medusa's island, storm the Castle (play the passtune for its drawbridge), descend through Gehennom (the Valley, the demon lairs, the Wizard's Tower) and climb Vlad's Tower, shop (and meet the Keystone Kops), raid vaults and be led out by their guards, fight all 381 monsters (who carry, wield, throw, zap, breathe and engulf), find, wish for and be blasted by artifacts, name things, dip, pray, sacrifice and be crowned, polymorph and catch lycanthropy (and hide or mimic as your form), leash, ride, gallop and joust, fight with two weapons, dodge and disarm traps, dig, loot boxes, engrave Elbereth, use nearly all items and spells (tins, eggs, breaking wands, punishment, stinking clouds), sit on thrones and kick sinks, visit the Rogue level, take on your role's Quest, perform the invocation, face the Wizard of Yendor, cross the Elemental Planes (the bubbles of the Plane of Water drift) and ascend on the Astral Plane, and die with a tombstone, a high-score entry and, sometimes, a bones level for a later game. The game saves itself as you go (and on `S`), and once built it can be installed and played offline. Mouse, touch and phone screens are supported, and `O` sets the options.
@@ -38,6 +40,10 @@ npm test             # vitest: gameplay, dungeon, features, artifacts, altars, v
 npm run type-check   # tsc --noEmit
 npm run lint         # eslint (0 errors, 0 warnings)
 ```
+
+### Publishing
+
+Every push to `main` runs [the workflow](./.github/workflows/pages.yml): lint, tests and build, then the game is published to GitHub Pages if they all pass. Pull requests run the checks only.
 
 ### Regenerating the NetHack data
 

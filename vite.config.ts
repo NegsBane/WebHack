@@ -16,7 +16,8 @@ function serviceWorker(): Plugin {
     generateBundle(_options, bundle) {
       const files = Object.keys(bundle).filter(f => !f.endsWith('.map') && f !== 'index.html').sort()
       const version = createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 12)
-      const precache = ['/', ...files.map(f => '/' + f), ...PUBLIC_FILES.map(f => '/' + f)]
+      // relative to sw.js, which sits next to index.html
+      const precache = ['./', ...files, ...PUBLIC_FILES]
       const source = readFileSync(resolve(import.meta.dirname, 'scripts/sw-template.js'), 'utf8')
         .replace('__VERSION__', version)
         .replace('__PRECACHE__', JSON.stringify(precache, null, 2))
@@ -27,6 +28,8 @@ function serviceWorker(): Plugin {
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  // relative, so a build works in any folder: GitHub Pages serves it under /WebHack/
+  base: './',
   plugins: [react(), serviceWorker()],
   resolve: {
     alias: {

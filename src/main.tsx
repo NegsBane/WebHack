@@ -15,7 +15,7 @@ window.addEventListener('unhandledrejection', (event) => {
 // offline play: the service worker keeps the game's files (built versions only)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(err => console.warn('service worker registration failed', err))
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('service worker registration failed', err))
   })
 }
 

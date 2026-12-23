@@ -32,11 +32,11 @@ self.addEventListener('fetch', event => {
         .then(res => {
           if (res.ok) {
             const copy = res.clone()
-            caches.open(CACHE).then(cache => cache.put('/', copy))
+            caches.open(CACHE).then(cache => cache.put('./', copy))
           }
           return res
         })
-        .catch(() => caches.match('/', { ignoreSearch: true, ignoreVary: true }))
+        .catch(() => caches.match('./', { ignoreSearch: true, ignoreVary: true }))
     )
     return
   }
