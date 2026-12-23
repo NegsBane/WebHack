@@ -206,14 +206,16 @@ describe('shops', () => {
 describe('play', () => {
   it('survives many turns of random play across levels without errors', () => {
     const g = newEngine(41, 'Samurai')
-    const keys = ['h', 'j', 'k', 'l', 'y', 'u', 'b', 'n', 's', '.', ',']
+    // 'search', 'rest' and 'pickup' are on the command bar
+    const keys = ['h', 'j', 'k', 'l', 'y', 'u', 'b', 'n', 'search', 'rest', 'pickup']
     for (let turn = 0; turn < 1500 && !g.isGameOver(); turn++) {
       if (turn % 300 === 299) {
         // wizard-mode level teleport to visit new levels
         g.changeLevelTo(1 + ((turn / 300) | 0) * 2)
       }
       const k = keys[g.rng.rn2(keys.length)]
-      g.handleKey({ key: k })
+      if (k === 'rest' || k === 'pickup' || k === 'search') g.runCommand(k)
+      else g.handleKey({ key: k })
       // dismiss any prompt or menu
       g.handleKey({ key: 'Escape' })
     }
@@ -221,5 +223,5 @@ describe('play', () => {
     expect(v.messages.some(m => m.startsWith('[engine error'))).toBe(false)
     expect(g.w.levels.size).toBeGreaterThan(1)
     expect([...g.w.levels.keys()].every(k => k === levelKey(g.w.levels.get(k)!.id))).toBe(true)
-  }, 30_000)
+  })
 })

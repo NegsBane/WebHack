@@ -4,8 +4,10 @@
 
 /**
  * Game options - the parts of NetHack 3.6.7 options.c that this port uses,
- * set from the in-game `O` menu and kept in the browser's localStorage.
+ * set from the Options panel and kept in the browser's localStorage.
  */
+
+export type Tileset = 'text' | 'nh16' | 'nh32' | 'nh64'
 
 export interface GameOptions {
   /** autopickup: pick up things you walk over */
@@ -22,10 +24,6 @@ export interface GameOptions {
   safePet: boolean
   /** number_pad: the digits move the hero (and n gives a count) */
   numberPad: boolean
-  /** rest_on_space: the space bar rests */
-  restOnSpace: boolean
-  /** showexp: experience points on the status line */
-  showExp: boolean
   /** time: the turn counter on the status line */
   time: boolean
   /** color: draw the map in color */
@@ -70,16 +68,14 @@ export interface GameOptions {
   statushilites: number
   /** hilite_status: field/behavior/color&attr rules */
   hiliteStatus: string[]
-  /** perm_invent: keep the inventory showing */
-  permInvent: boolean
   /** paranoid_confirmation: the questions that want "yes" rather than y */
   paranoid: string
   /** symset: the map symbols (a dat/symbols set) */
   symset: string
   /** roguesymset: the Rogue level's symbols */
   roguesymset: string
-  /** tiled_map: draw the map with NetHack's tiles */
-  tiledMap: boolean
+  /** tiles: text, or the tile set to draw the map with (16x16 NetHack, or 32x32 / 64x64 made from it) */
+  tileset: Tileset
 }
 
 export const DEFAULT_OPTIONS: GameOptions = {
@@ -90,8 +86,6 @@ export const DEFAULT_OPTIONS: GameOptions = {
   confirm: true,
   safePet: true,
   numberPad: false,
-  restOnSpace: false,
-  showExp: false,
   time: true,
   color: true,
   legacy: true,
@@ -115,19 +109,24 @@ export const DEFAULT_OPTIONS: GameOptions = {
   menuColorRules: [],
   statushilites: 0,
   hiliteStatus: [],
-  permInvent: false,
   paranoid: 'pray',
   symset: 'Default',
   roguesymset: 'Default',
-  tiledMap: false
+  tileset: 'text'
 }
 
-const KEY = 'webhack-options'
+const KEY = 'webhack2-options'
 
 export function loadOptions(): GameOptions {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null
-    if (raw) return { ...DEFAULT_OPTIONS, ...JSON.parse(raw) as Partial<GameOptions> }
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<GameOptions> & { tiledMap?: boolean }
+      // the old tiled_map checkbox became the tiles choice
+      if (saved.tileset === undefined && saved.tiledMap) saved.tileset = 'nh16'
+      delete saved.tiledMap
+      return { ...DEFAULT_OPTIONS, ...saved }
+    }
   } catch {
     // unreadable or blocked storage: use the defaults
   }
@@ -142,7 +141,7 @@ export function saveOptions(o: GameOptions): void {
   }
 }
 
-/** the boolean options in the order the `O` menu lists them */
+/** the boolean options in the order the Options panel lists them */
 export const BOOLEAN_OPTIONS: Array<{ key: keyof GameOptions; name: string; help: string }> = [
   { key: 'autodig', name: 'autodig', help: 'walking into rock with a digging tool digs' },
   { key: 'autopickup', name: 'autopickup', help: 'pick up things you move onto' },
@@ -152,13 +151,9 @@ export const BOOLEAN_OPTIONS: Array<{ key: keyof GameOptions; name: string; help
   { key: 'hilitePet', name: 'hilite_pet', help: 'show pets highlighted' },
   { key: 'litCorridor', name: 'lit_corridor', help: 'corridors in view look lit' },
   { key: 'menucolors', name: 'menucolors', help: 'color menu lines by the menucolor rules' },
-  { key: 'permInvent', name: 'perm_invent', help: 'keep the inventory showing' },
   { key: 'safePet', name: 'safe_pet', help: 'swap places with your pet instead of hitting it' },
   { key: 'numberPad', name: 'number_pad', help: 'digits move you' },
-  { key: 'restOnSpace', name: 'rest_on_space', help: 'space rests' },
-  { key: 'showExp', name: 'showexp', help: 'show experience points' },
   { key: 'showScore', name: 'showscore', help: 'show the score' },
-  { key: 'tiledMap', name: 'tiled_map', help: "draw the map with NetHack's tiles" },
   { key: 'time', name: 'time', help: 'show the turn counter' },
   { key: 'color', name: 'color', help: 'colored map' },
   { key: 'legacy', name: 'legacy', help: 'introduction at the start of a game' },
@@ -241,7 +236,8 @@ export function parseStatusHilite(rule: string): StatusHilite | null {
 }
 
 /** options.c paranoia[]: the paranoid_confirmation choices */
-export const PARANOID_CHOICES = ['Confirm', 'quit', 'die', 'bones', 'attack', 'wand-break', 'Were-change', 'pray', 'Remove'] as const
+// (Remove, which made T and R always ask which item, has no use now that the inventory menu names the item)
+export const PARANOID_CHOICES = ['Confirm', 'quit', 'die', 'bones', 'attack', 'wand-break', 'Were-change', 'pray'] as const
 
 /** the pickup_types classes, with their symbols */
 export const PICKUP_CLASSES: Array<[string, string]> = [

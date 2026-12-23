@@ -193,7 +193,7 @@ describe('theft and seduction', () => {
     }
     expect(history(g)).toMatch(/charms you\. {2}You gladly start removing your mail\./)
     expect(h.afternmv).toBe('stealarm')
-    for (let i = 0; i < 10 && h.inv.getItems().includes(mail); i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 10 && h.inv.getItems().includes(mail); i++) g.runCommand('search')
     expect(history(g)).toMatch(/steals a plate mail|steals an? .*plate mail/)
     expect(h.inv.getItems().includes(mail)).toBe(false)
   })
@@ -254,7 +254,7 @@ describe('long worms', () => {
     const dir = side(g) > 0 ? 'l' : 'h'
     for (let i = 0; i < 40 && !/cut/.test(history(g)) && worm.currentHP > 0; i++) {
       g.w.hero.player.hitPoints = 500
-      g.handleKey({ key: 'F' })
+      g.runCommand('fight')
       g.handleKey({ key: dir })
     }
     expect(history(g)).toMatch(/You cut (part of the tail off of the long worm|the long worm in half)\./)

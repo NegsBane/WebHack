@@ -15,6 +15,7 @@
  * React UI renders.
  */
 
+import { version } from '../../package.json'
 import type { GameConfig, GameState, Player, PlayerRole, PlayerRace, Alignment } from '@/types'
 import { hcolor, rndmonnam, theRndmonnam } from './Hallucination'
 import { RandomNumberGenerator } from '@/utils/rng'
@@ -51,7 +52,7 @@ import * as Bones from './world/Bones'
 import * as Punish from './hero/Punish'
 import * as Regions from './magic/Regions'
 import * as TwoWeapon from './hero/TwoWeapon'
-import { loadOptions, saveOptions, BOOLEAN_OPTIONS, PICKUP_CLASSES, PARANOID_CHOICES, parseMenuColor, parseStatusHilite, type GameOptions, type ColorAttr } from './Options'
+import { loadOptions, saveOptions, PICKUP_CLASSES, parseMenuColor, parseStatusHilite, type GameOptions, type ColorAttr } from './Options'
 import { castFromAfar } from './monsters/MonsterSpells'
 import { doinvoke, INVOKED_PROPS } from './actions/Invoke'
 import { createLevel } from './world/MakeLevel'
@@ -70,8 +71,7 @@ import * as MonEat from './monsters/MonEat'
 import * as InvCmd from './actions/InvCommands'
 import * as Look from './actions/Look'
 import { statusHilites, type FieldValue, type ChangeLog } from './StatusHilites'
-import { cmapGlyph, showsym, setSymset, getSymset, setRogueSymset, setRogueLevel, isRogueLevel, rogueHasColor, trapSym, objClassSym, monClassSym, OC_SYMNAME, PRIMARY_SYMSETS, ROGUE_SYMSETS, type Cmap } from './Symbols'
-import { SYMSET_DATA } from '../data/generated/symsetData'
+import { cmapGlyph, showsym, setSymset, getSymset, setRogueSymset, setRogueLevel, isRogueLevel, rogueHasColor, trapSym, objClassSym, monClassSym, OC_SYMNAME, type Cmap } from './Symbols'
 import { objectTile, monsterTile, cmapTile, trapTile, warningTile } from './Tiles'
 import * as Ext from './actions/ExtCommands'
 import { isAmmo, isMissile } from '../systems/rangedCombat'
@@ -102,8 +102,7 @@ import * as Melee from './combat/Melee'
 import { NORMAL_SPEED, experienceFor, corpseChance } from './combat/Combat'
 import { HungerState, HUNGER_NAMES, UTSZ, type World, type Hero, type Occupation } from './World'
 import * as Actions from './actions/ItemActions'
-import { HELP_TEXT } from './help'
-import { studyBook, docast, ageSpells, initialSpells, dovspell } from './magic/Spells'
+import { studyBook, docast, ageSpells, initialSpells, spellRows, type SpellRow } from './magic/Spells'
 
 /* ------------------------------------------------------------------ */
 /* View model                                                          */
@@ -130,6 +129,27 @@ export interface OverlayLine {
   /** menucolors: the line's color (NetHack color index) and attribute */
   color?: number
   attr?: string
+  /** the inventory panel: worn, wielded or otherwise in use (invent.c doprinuse) */
+  inUse?: boolean
+  /** the inventory panel: the object, and what its right-click menu offers */
+  oid?: number
+  actions?: ItemAction[]
+}
+
+/** the extended commands (formerly #name), on the command bar: GameEngine.runExtended(id); #call is #name */
+export const EXT_COMMANDS = ['pray', 'offer', 'enhance', 'conduct', 'chat', 'kick', 'sit', 'jump', 'loot', 'force', 'untrap', 'tip',
+  'apply', 'engrave', 'dip', 'rub', 'wipe', 'invoke', 'turn', 'monster', 'ride', 'teleport', 'name', 'adjust', 'terrain', 'version',
+  'quit', 'polyself'] as const
+export type ExtCommandId = typeof EXT_COMMANDS[number]
+
+/** a command on the command bar under the map: GameEngine.runCommand(id) */
+export type CommandId = 'rest' | 'search' | 'look' | 'pickup' | 'stairs' | 'pay' | 'twoweapon' |
+  'eat' | 'quaff' | 'read' | 'zap' | 'cast' | 'throw' | 'fire' | 'quiver' | 'door' | 'fight' | 'idtrap' | 'whatis'
+
+/** an inventory right-click menu entry: GameEngine.inventoryAction(id, [oid]) */
+export interface ItemAction {
+  id: 'wield' | 'unwield' | 'ready' | 'unready' | 'wear' | 'takeoff' | 'puton' | 'remove' | 'eat' | 'quaff' | 'drop' | 'dropone'
+  label: string
 }
 
 export interface Overlay {
@@ -138,6 +158,8 @@ export interface Overlay {
   footer?: string
   /** called when the window is dismissed */
   onClose?: () => void
+  /** com_pager/qt_pager story text, shown in a panel at the top of the map area */
+  story?: boolean
 }
 
 export interface StatusView {
@@ -156,8 +178,12 @@ export interface StatusView {
   ac: number
   xlvl: number
   exp: number
+  /** exper.c newuexp(): the experience points the next level needs (none at level 30) */
+  expNext?: number
   turn: number
   hunger: string
+  /** u.uhunger: nutrition left (Hungry below 150, Weak below 50, Fainting at 0) */
+  nutrition: number
   encumbrance: string
   conditions: string[]
   /** showscore: botl_score() */
@@ -184,6 +210,36 @@ export interface HighScore {
   date: string
 }
 
+/** the Dungeon tab: a dungeon branch and the levels of it the hero has visited */
+export interface DungeonOverview {
+  name: string
+  from: number
+  to: number
+  levels: Array<{ depth: number; here: boolean; notes: string[]; annotation?: string }>
+}
+
+/** the Attributes tab: facts about the hero, intrinsics and skills */
+export interface AttributesView {
+  facts: Array<[string, string]>
+  /** a prayer now would be safe (pray.c can_pray) */
+  prayerSafe: boolean
+  /** attrib.c AEXE(): exercise (+) or abuse (-) building up, and the turns to the next check */
+  exercise: Array<{ attr: 'strength' | 'dexterity' | 'constitution' | 'wisdom'; value: number }>
+  nextExerciseCheck: number
+  intrinsics: string[]
+  /** the skills that aren't restricted, with practice toward the next level (weapon.c P_ADVANCE) */
+  skills: Array<{ name: string; level: string; max: string; practice: number; needed: number; canAdvance: boolean }>
+}
+
+/** one entry in the Character tab's Conditions section */
+export interface ConditionView {
+  name: string
+  /** turns left, or how it came about */
+  detail?: string
+  /** its hilite_status field, for coloring */
+  field?: string
+}
+
 export interface GameView {
   /** the game options (the interface reads the display ones) */
   options: GameOptions
@@ -193,6 +249,27 @@ export interface GameView {
   map: MapGlyph[][]          // [y][x]
   cursor: Point
   messages: string[]
+  /** the message history (^P), oldest first, for the game log */
+  log?: string[]
+  /** the welcome (or welcome back) greeting, for the title bar */
+  greeting?: string | null
+  /** the Attributes tab (cmd.c doattributes) */
+  attributes?: AttributesView
+  /** the Character tab's Conditions section */
+  conditions?: ConditionView[]
+  /** the Discoveries tab (o_init.c dodiscovered) */
+  discoveries?: Array<{ heading: string; items: string[] }>
+  /** the Dungeon tab (dungeon.c dooverview), and the deepest level reached (u.uz max depth) */
+  dungeon?: DungeonOverview[]
+  deepest?: number
+  /** the Spells tab (spell.c dovspell) */
+  spells?: SpellRow[]
+  /** the hero's tile (role, sex and polymorph form), for the map symbols key */
+  heroTile?: number
+  /** two-weapon combat is on (the command bar shows its button pressed) */
+  twoWeapon?: boolean
+  /** debug (wizard) mode: the command bar adds its debug commands */
+  wizard?: boolean
   prompt: string | null
   overlay: Overlay | null
   status: StatusView | null
@@ -200,8 +277,8 @@ export interface GameView {
   hasSavedGame: boolean
   /** missiles, rays and explosions to play over the map (seq changes for each new set) */
   effects?: { seq: number; frames: Anim.EffectFrame[] }
-  /** perm_invent: the inventory, always showing */
-  permInvent?: OverlayLine[]
+  /** the inventory, for the inventory panel (always showing) */
+  inventory?: OverlayLine[]
 }
 
 export interface KeyInput {
@@ -245,7 +322,7 @@ const DIRS: Record<string, [number, number]> = {
 const ALIGN_VALUE: Record<Alignment, number> = { Lawful: 1, Neutral: 0, Chaotic: -1 }
 /** attrib.c AVAL: the most exercise or abuse that can build up */
 const AVAL = 50
-const SAVE_ID = 'webhack-current'
+const SAVE_ID = 'webhack2-current'
 /** how often the game checkpoints itself, besides on every level change */
 const CHECKPOINT_TURNS = 100
 
@@ -305,7 +382,7 @@ export interface WorldSnapshot {
   }>
   monsters: SavedMonster[]
 }
-const HIGHSCORE_KEY = 'webhack-highscores'
+const HIGHSCORE_KEY = 'webhack2-highscores'
 
 /* ------------------------------------------------------------------ */
 /* Engine                                                              */
@@ -325,6 +402,8 @@ export class GameEngine {
   private phase: GamePhaseView = 'title'
   private mode: Mode = { kind: 'normal' }
   private messages: string[] = []
+  /** allmain.c welcome(): shown in the title bar */
+  private greeting: string | null = null
   private overlay: Overlay | null = null
   /** options.c: the player's option settings */
   options: GameOptions = loadOptions()
@@ -671,7 +750,7 @@ export class GameEngine {
     const rd = ROLE_DEFINITIONS[p.role]
     const sexWord = rd.female === rd.male && p.role !== 'Valkyrie' ? ` ${hero.female ? 'female' : 'male'}` : ''
     const desc = `${p.alignment.toLowerCase()}${sexWord} ${RACE_DEFINITIONS[p.race].adjective} ${this.heroRoleName()}`
-    this.pline(`Hello ${p.name}, welcome to NetHack!  You are a${/^[aeiou]/i.test(desc) ? 'n' : ''} ${desc}.`)
+    this.greeting = `Hello ${p.name}, welcome to WebHack!  You are a${/^[aeiou]/i.test(desc) ? 'n' : ''} ${desc}.`
     if (this.gameMode !== 'normal') this.pline(this.gameMode === 'wizard' ? 'You are in debug mode.' : 'You are in non-scoring discovery mode.')
     this.realWorldEffects()
     this.afterHeroMoved()
@@ -1113,8 +1192,8 @@ export class GameEngine {
     closed?.onClose?.()
   }
 
-  textWindow(title: string, lines: string[], onClose?: () => void): void {
-    const win = { title, lines: lines.map(text => ({ text })), footer: '--More--', onClose }
+  textWindow(title: string, lines: string[], onClose?: () => void, story = false): void {
+    const win: Overlay = { title, lines: lines.map(text => ({ text })), footer: '--More--', onClose, story: story || undefined }
     if (this.overlay) this.overlayQueue.push(win)
     else this.overlay = win
   }
@@ -1134,10 +1213,6 @@ export class GameEngine {
       this.pline('Count:')
       return
     }
-    if (this.options.restOnSpace && key === ' ' && !input.ctrl) {
-      this.timed(() => true)
-      return
-    }
     // count prefix (number_pad off): digits before a command
     if (/^[0-9]$/.test(key) && !input.ctrl) {
       this.count += key
@@ -1150,23 +1225,7 @@ export class GameEngine {
     if (input.ctrl && this.gameMode === 'wizard' && this.wizardCommand(key.toLowerCase())) return
     if (input.ctrl) {
       switch (key.toLowerCase()) {
-        case 'o': return this.doOverview()
-        case 'p': return this.doPrevMessages()
-        case 'd':
-          // dokick(): mounted, you kick your steed
-          if (this.w.hero.usteed) {
-            return this.yn('Kick your steed?', c => {
-              if (c !== 'y') return
-              const steed = Steed.steedOf(this)
-              if (steed) this.pline(`You kick ${this.monName(steed)}.`)
-              Steed.kickSteed(this)
-              this.endHeroTurn()
-            }, 'yn', 'y')
-          }
-          return this.getdir('In what direction?', (dx, dy) => this.timed(() => Actions.doKick(this, dx, dy)))
-        case 'x': return this.doAttributes()
         case 'r': return
-        case 't': return Ext.dotele(this)
       }
       return
     }
@@ -1176,65 +1235,16 @@ export class GameEngine {
     if (DIRS[key]) return this.startMove(DIRS[key][0], DIRS[key][1], false, count)
     if (key.length === 1 && key !== lower && DIRS[lower]) return this.startMove(DIRS[lower][0], DIRS[lower][1], true, 0)
 
+    // the extended commands (#) are on the command bar; don't let the parser start collecting one
+    if (key === '#') return this.pline("Unknown command '#'.")
     // everything else goes through the CommandParser key map
     const cmd = this.commandParser.parseKeystroke(key, { shift: !!input.shift, ctrl: false, alt: !!input.alt })
     switch (key) {
-      case '.':
-      case 's':
-        return this.repeat(count || 1, key === 's' ? 'searching' : 'waiting', () => {
-          if (key === 's') Actions.dosearch(this)
-          return true
-        })
-      case ',': return Actions.doPickup(this)
-      case '^': return Traps.doidtrap(this)
-      case 'a': return Tools.doapply(this)
-      case 'E': return Tools.doengrave(this)
-      case 'p': return this.timed(() => Shops.dopay(this))
-      case 'd': return Actions.doDrop(this)
-      case 'D': return Actions.doMultiDrop(this)
-      case 'i': return this.doInventory()
-      case ')': return InvCmd.doprwep(this)
-      case '[': return InvCmd.doprarm(this)
-      case '=': return InvCmd.doprring(this)
-      case '"': return InvCmd.dopramulet(this)
-      case '(': return InvCmd.doprtool(this)
-      case '*': return InvCmd.doprinuse(this)
-      case '$': return InvCmd.doprgold(this)
-      case '+': return dovspell(this)
-      case 'I': return InvCmd.dotypeinv(this)
-      case 'A': return InvCmd.doddoremarm(this)
-      case 'w': return Actions.doWield(this)
-      case 'W': return Actions.doWear(this)
-      case 'T': return Actions.doTakeOff(this)
-      case 'P': return Actions.doPutOn(this)
-      case 'R': return Actions.doRemove(this)
-      case 'e': return Actions.doEat(this)
-      case 'q': return Actions.doQuaff(this)
-      case 'r': return Actions.doRead(this)
-      case 'z': return Actions.doZap(this)
-      case 'Z': return docast(this)
-      case 't': return Actions.doThrow(this)
-      case 'f': return Actions.doFire(this, count)
-      case 'o': return this.getdir('In what direction?', (dx, dy) => this.timedIf(() => Actions.doOpen(this, dx, dy)))
-      case 'c': return this.getdir('In what direction?', (dx, dy) => this.timedIf(() => Actions.doClose(this, dx, dy)))
-      case '<': return this.doUp()
-      case '>': return this.doDown()
-      case ':': return Actions.doLook(this)
-      case ';': return Look.doquickwhatis(this)
-      case '/': return Look.dowhatis(this)
-      case '&': return Look.dowhatdoes(this)
-      case 'F': return this.getdir('In what direction?', (dx, dy) => this.fightDir(dx, dy))
-      case '\\': return Actions.doDiscoveries(this)
-      case 'C': return Naming.docallcmd(this)
-      case '?': return this.textWindow('WebHack help', HELP_TEXT)
-      case 'S': return this.yn('Really save?', c => { if (c === 'y') void this.saveAndExit() })
-      case 'Q': return Actions.dowieldquiver(this)
-      case 'v': return this.pline('WebHack, a web port of NetHack 3.6.7 game data.')
-      case '#': return this.getlin('#', text => this.extendedCommand(text))
-      case 'O': return this.doOptions()
-      case '_': return this.getpos('Where do you want to travel to?', p => { if (p) this.travel(p.x, p.y) })
-      case 'x': return this.timedIf(() => TwoWeapon.doswapweapon(this))
-      case 'X': return this.timedIf(() => TwoWeapon.dotwoweapon(this))
+      // rest, search, look here, pick up, the stairs, pay, two-weapon, eat, quaff, read, zap, cast, throw,
+      // fire, quiver, open, close, fight and identify trap are on the command bar;
+      // drop, wield, swap weapons, wear, take off, put on and remove are on the inventory's right-click menu;
+      // travel (_) is a click on the map; what is in use () [ = " () shows in the inventory;
+      // what is a symbol (/) and what does a key do (&) are gone (the map symbols key and the help panel)
       case 'Escape': return
     }
     if (cmd) {
@@ -1244,10 +1254,30 @@ export class GameEngine {
     }
   }
 
-  private extendedCommand(text: string | null): void {
-    if (!text) return
-    const cmd = text.trim().toLowerCase()
-    const known: Record<string, () => void> = {
+  /** the command bar's extended commands (formerly typed after #) */
+  runExtended(id: ExtCommandId): void {
+    this.panelCommand(() => {
+      if (id === 'polyself' && this.gameMode !== 'wizard') return this.pline('#polyself: unknown extended command.')
+      this.extendedCommands()[id]()
+    })
+  }
+
+  /** dokick.c dokick() (formerly ^D): mounted, you kick your steed; otherwise ask for a direction */
+  private dokick(): void {
+    if (this.w.hero.usteed) {
+      return this.yn('Kick your steed?', c => {
+        if (c !== 'y') return
+        const steed = Steed.steedOf(this)
+        if (steed) this.pline(`You kick ${this.monName(steed)}.`)
+        Steed.kickSteed(this)
+        this.endHeroTurn()
+      }, 'yn', 'y')
+    }
+    this.getdir('In what direction?', (dx, dy) => this.timed(() => Actions.doKick(this, dx, dy)))
+  }
+
+  private extendedCommands(): Record<ExtCommandId, () => void> {
+    return {
       pray: () => {
         const go = () => {
           if (this.gameMode === 'wizard') {
@@ -1265,8 +1295,8 @@ export class GameEngine {
       conduct: () => this.textWindow('Voluntary challenges', Conduct.conductLines(this, false).slice(1)),
       enhance: () => this.doEnhance(),
       quit: () => this.paranoidQuery(this.paranoid('quit'), 'Really quit?', yes => { if (yes) this.done('quit', 'quit') }),
-      version: () => this.pline('WebHack, a web port of NetHack 3.6.7 game data.'),
-      kick: () => this.getdir('In what direction?', (dx, dy) => this.timed(() => Actions.doKick(this, dx, dy))),
+      version: () => this.pline(`WebHack ${version}, a web port of NetHack 3.6.7 game data.`),
+      kick: () => this.dokick(),
       chat: () => this.getdir('Talk to whom? (in what direction)', (dx, dy) => this.timed(() => this.dochat(dx, dy))),
       sit: () => this.timed(() => this.dosit()),
       jump: () => Jump.jump(this, 0, took => { if (took) this.endHeroTurn() }),
@@ -1275,7 +1305,6 @@ export class GameEngine {
       force: () => Tools.doforce(this),
       apply: () => Tools.doapply(this),
       engrave: () => Tools.doengrave(this),
-      overview: () => this.doOverview(),
       terrain: () => Look.doterrain(this),
       adjust: () => Ext.doorganize(this),
       tip: () => Tools.dotip(this),
@@ -1283,19 +1312,13 @@ export class GameEngine {
       wipe: () => Ext.dowipe(this),
       rub: () => Ext.dorub(this),
       teleport: () => Ext.dotele(this),
-      attributes: () => this.doAttributes(),
       name: () => Naming.docallcmd(this),
       dip: () => dodip(this),
       monster: () => Poly.domonability(this),
       ride: () => Steed.doride(this),
-      polyself: () => this.gameMode === 'wizard' ? Poly.polyself(this, 1) : this.pline('#polyself: unknown extended command.'),
-      call: () => Naming.docallcmd(this),
+      polyself: () => Poly.polyself(this, 1),
       invoke: () => doinvoke(this)
     }
-    const match = Object.keys(known).filter(k => k.startsWith(cmd))
-    if (match.length === 1) known[match[0]]()
-    else if (match.length > 1) this.pline(`Ambiguous command: ${match.join(', ')}`)
-    else this.pline(`#${cmd}: unknown extended command.`)
   }
 
   /** Run an action that may take time */
@@ -1640,94 +1663,157 @@ export class GameEngine {
     fruitadd(name)
   }
 
-  /** options.c doset(): the O command */
-  private doOptions(): void {
-    const o = this.options
-    const entries: MenuEntry[] = [{ text: 'Booleans (selecting will toggle value):', heading: true }]
-    const letters = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
-    let i = 0
-    for (const b of BOOLEAN_OPTIONS) {
-      entries.push({ letter: letters[i++], text: `${o[b.key] ? '[x]' : '[ ]'} ${b.name.padEnd(14)} ${b.help}`, value: b.key })
-    }
-    entries.push({ text: 'Compounds (selecting will prompt for new value):', heading: true })
-    const compound = (key: string, name: string, val: string, help = '') =>
-      entries.push({ letter: letters[i++], text: `${name.padEnd(21)} [${val}]${help ? `  ${help}` : ''}`, value: key })
-    compound('catname', 'catname', o.catname || 'none')
-    compound('disclose', 'disclose', o.disclose)
-    compound('dogname', 'dogname', o.dogname || 'none')
-    compound('fruit', 'fruit', o.fruit)
-    compound('hiliteStatus', 'hilite_status', `${o.hiliteStatus.length} rule${o.hiliteStatus.length === 1 ? '' : 's'}`, 'add (or clear) a rule')
-    compound('horsename', 'horsename', o.horsename || 'none')
-    compound('menuColorRules', 'menucolor', `${o.menuColorRules.length} rule${o.menuColorRules.length === 1 ? '' : 's'}`, 'add (or clear) a rule')
-    compound('paranoid', 'paranoid_confirmation', o.paranoid || 'none')
-    compound('pettype', 'pettype', o.pettype || 'random')
-    compound('pickupTypes', 'pickup_types', o.pickupTypes || 'all')
-    compound('sortloot', 'sortloot', o.sortloot)
-    compound('statushilites', 'statushilites', String(o.statushilites))
-    compound('roguesymset', 'roguesymset', o.roguesymset)
-    compound('symset', 'symset', o.symset)
-    compound('touchControls', 'touch_controls', o.touchControls, 'on-screen buttons for touch screens')
-    compound('mapScale', 'map_size', o.mapScale)
-    this.menu('Set what options?', entries, 'any', chosen => {
-      const next = { ...this.options }
-      const asks: Array<() => void> = []
-      const run = () => asks.shift()?.()
-      const text = (prompt: string, apply: (t: string) => void) => asks.push(() => this.getlin(prompt, t => {
-        if (t !== null) apply(t.trim())
-        run()
-      }))
-      for (const c of chosen) {
-        const k = c.value as string
-        switch (k) {
-          case 'touchControls': next.touchControls = next.touchControls === 'auto' ? 'on' : next.touchControls === 'on' ? 'off' : 'auto'; break
-          case 'mapScale': next.mapScale = next.mapScale === 'small' ? 'medium' : next.mapScale === 'medium' ? 'large' : 'small'; break
-          case 'sortloot': next.sortloot = next.sortloot === 'full' ? 'loot' : next.sortloot === 'loot' ? 'none' : 'full'; break
-          case 'symset': case 'roguesymset': asks.push(() => this.menu(k === 'symset' ? 'Select symbol set:' : 'Select rogue level symbol set:',
-            (k === 'symset' ? PRIMARY_SYMSETS : ROGUE_SYMSETS).map((s, j) => ({ letter: letters[j], text: `${s.padEnd(14)} ${SYMSET_DATA.find(d => d.name === s)?.description ?? (s === 'Default' ? 'the default symbols' : '')}`, value: s, selected: this.options[k] === s })), 'one', pick => {
-              if (pick.length) this.setOption(k, pick[0].value as string)
-              run()
-            })); break
-          case 'pettype': asks.push(() => this.menu('Select pettype:', [['', 'random'], ['cat', 'cat'], ['dog', 'dog'], ['horse', 'horse'], ['none', 'none']].map(([v, t], j) => ({ letter: letters[j], text: t, value: v })), 'one', pick => {
-            if (pick.length) this.setOption('pettype', pick[0].value as GameOptions['pettype'])
-            run()
-          })); break
-          case 'paranoid': asks.push(() => this.menu('Paranoid confirmations', PARANOID_CHOICES.map((p, j) => ({ letter: letters[j], text: p, value: p, selected: this.options.paranoid.split(/\s+/).includes(p) })), 'any', pick => {
-            this.setOption('paranoid', pick.map(p => p.value as string).join(' '))
-            run()
-          })); break
-          case 'pickupTypes': text(`What object classes should autopickup take? [${PICKUP_CLASSES.map(p => p[0]).join('')} or all]`, t => {
-            const types = t === 'all' || t === '' ? '' : [...new Set(t.split('').filter(ch => PICKUP_CLASSES.some(p => p[0] === ch)))].join('')
-            this.setOption('pickupTypes', types)
-          }); break
-          case 'fruit': text('What fruit?', t => { if (t) { this.setOption('fruit', t.slice(0, 31)); this.fruitadd(t.slice(0, 31)) } }); break
-          case 'dogname': case 'catname': case 'horsename': text(`What ${k.replace('name', '')}name?`, t => this.setOption(k, t.slice(0, 62))); break
-          case 'disclose': text('Disclose (e.g. "yi na +v -g yc no")?', t => {
-            if (/^([ynq+\-?#]?[iavgco]\s*)*$/i.test(t)) this.setOption('disclose', t)
-            else this.pline('Unknown disclose value.')
-          }); break
-          case 'statushilites': text('How many turns should status changes stay highlighted (0 = off)?', t => {
-            const n = parseInt(t, 10)
-            if (!isNaN(n) && n >= 0) this.setOption('statushilites', n)
-          }); break
-          case 'menuColorRules': text('Menucolor rule ("regex"=color&attr, or "clear"):', t => {
-            if (t === 'clear') this.setOption('menuColorRules', [])
-            else if (parseMenuColor(t)) this.setOption('menuColorRules', [...this.options.menuColorRules, t])
-            else this.pline('Bad menucolor rule.')
-          }); break
-          case 'hiliteStatus': text('hilite_status rule (field/behavior/color&attr, or "clear"):', t => {
-            if (t === 'clear') this.setOption('hiliteStatus', [])
-            else if (parseStatusHilite(t)) this.setOption('hiliteStatus', [...this.options.hiliteStatus, t])
-            else this.pline('Bad hilite_status rule.')
-          }); break
-          default: (next as unknown as Record<string, boolean>)[k] = !next[k as keyof GameOptions]
-        }
+  /** what an inventory object's right-click menu offers */
+  private itemActions(o: ItemInstance): ItemAction[] {
+    const inv = this.w.hero.inv
+    const acts: ItemAction[] = []
+    // equip / unequip: wield (w), wear (W) / take off (T), put on (P) / remove (R)
+    if (inv.weapon === o) acts.push({ id: 'unwield', label: 'Unequip (unwield)' })
+    else if (inv.swapWeapon === o) acts.push({ id: 'wield', label: 'Equip (swap to it)' }, { id: 'unready', label: 'Unequip (alternate weapon)' })
+    else if (Actions.isWieldable(o)) acts.push({ id: 'wield', label: 'Equip (wield)' }, { id: 'ready', label: 'Ready as alternate weapon' })
+    else if (objDef(o.otyp).objectClass === ObjectClass.ARMOR_CLASS) acts.push(inv.isWorn(o) ? { id: 'takeoff', label: 'Unequip (take off)' } : { id: 'wear', label: 'Equip (wear)' })
+    else if (Actions.isAccessory(o)) acts.push(inv.isWorn(o) ? { id: 'remove', label: 'Unequip (remove)' } : { id: 'puton', label: 'Equip (put on)' })
+    if (Actions.isEdible(this, o)) acts.push({ id: 'eat', label: 'Eat' })
+    if (objDef(o.otyp).objectClass === ObjectClass.POTION_CLASS) acts.push({ id: 'quaff', label: 'Quaff' })
+    acts.push({ id: 'drop', label: o.quan > 1 ? `Drop all ${o.quan}` : 'Drop' })
+    // one of a stack (not of shop goods: the bill is for the whole stack)
+    if (o.quan > 1 && !o.unpaid) acts.push({ id: 'dropone', label: 'Drop one' })
+    return acts
+  }
+
+  /** the inventory's right-click menu: do this to these objects, as the key command would */
+  inventoryAction(id: ItemAction['id'], oids: number[]): void {
+    this.panelCommand(() => {
+      const items = oids.map(oid => this.w.hero.inv.getItems().find(o => o.oid === oid)).filter((o): o is ItemInstance => !!o)
+      if (!items.length) return
+      const [o] = items
+      switch (id) {
+        case 'drop': return Actions.dropItems(this, items)
+        case 'dropone': return Actions.dropItems(this, items, true)
+        case 'wield': return Actions.wieldItem(this, o)
+        case 'unwield': return Actions.wieldItem(this, null)
+        case 'unready': return Actions.unreadyAlternate(this)
+        case 'ready': return Actions.readyAlternate(this, o)
+        case 'wear': return Actions.wearItem(this, o)
+        case 'takeoff': return Actions.takeOffItem(this, o)
+        case 'puton': return Actions.putOnItem(this, o)
+        case 'remove': return Actions.removeAccessory(this, o)
+        case 'eat': return Actions.eatItem(this, o)
+        case 'quaff': return Actions.quaffItem(this, o)
       }
-      const prev = this.options
-      this.options = next
-      saveOptions(next)
-      this.optionsChanged(prev)
-      run()
     })
+  }
+
+  /** the command bar under the map: run a command, as its key used to */
+  runCommand(id: CommandId): void {
+    this.panelCommand(() => {
+      switch (id) {
+        // "rest one move" (formerly .)
+        case 'rest': return this.repeat(1, 'waiting', () => true)
+        // "search" (formerly s): the squares around for hidden doors, passages, traps and monsters
+        case 'search': return this.repeat(1, 'searching', () => {
+          Actions.dosearch(this)
+          return true
+        })
+        // "pick up" (formerly ,): one thing at once, or a menu of what is here
+        case 'pickup': return Actions.doPickup(this)
+        // "look here" (formerly :)
+        case 'look': return Actions.doLook(this)
+        // "go up / down" (formerly < and >): whichever way the stairs or ladder here go
+        case 'stairs': return this.doStairs()
+        // "pay a shopkeeper" (formerly p)
+        case 'pay': return this.timed(() => Shops.dopay(this))
+        // "two-weapon on/off" (formerly X)
+        case 'twoweapon': return this.timedIf(() => TwoWeapon.dotwoweapon(this))
+        // formerly e, q, r, z, Z, t, f, Q, o, c, F and ^
+        case 'eat': return Actions.doEat(this)
+        case 'quaff': return Actions.doQuaff(this)
+        case 'read': return Actions.doRead(this)
+        case 'zap': return Actions.doZap(this)
+        case 'cast': return docast(this)
+        case 'throw': return Actions.doThrow(this)
+        case 'fire': return Actions.doFire(this, 0)
+        case 'quiver': return Actions.dowieldquiver(this)
+        // "open / close a door" (formerly o and c): an open door is closed, any other is opened
+        case 'door': return this.getdir('In what direction?', (dx, dy) => this.timedIf(() => {
+          const { x, y } = this.heroPos
+          const loc = this.level.isOk(x + dx, y + dy) ? this.level.at(x + dx, y + dy) : undefined
+          return loc?.typ === Terrain.DOOR && loc.door === DoorState.ISOPEN ? Actions.doClose(this, dx, dy) : Actions.doOpen(this, dx, dy)
+        }))
+        case 'fight': return this.getdir('In what direction?', (dx, dy) => this.fightDir(dx, dy))
+        case 'idtrap': return Traps.doidtrap(this)
+        // "what is that on the map" (formerly ;)
+        case 'whatis': return Look.doquickwhatis(this)
+      }
+    })
+  }
+
+  /** a command from a panel rather than a key: as handleKey() would run it, when nothing else is under way */
+  private panelCommand(run: () => void): void {
+    if (this.phase !== 'playing' || !this.w || this.dead) return
+    this.messages = []
+    this.detectingMonsters = false
+    this.effects = []
+    if (this.mode.kind !== 'normal' || this.overlay) this.pline('Finish the current command first.')
+    else {
+      try {
+        run()
+      } catch (err) {
+        console.error(err)
+        this.pline(`[engine error: ${(err as Error).message}]`)
+      }
+    }
+    this.emit()
+  }
+
+  /** the title bar menu's Save (dosave), when no command is under way */
+  requestSave(): void {
+    if (this.phase !== 'playing' || !this.w || this.dead) return
+    this.messages = []
+    if (this.mode.kind !== 'normal' || this.overlay) this.pline('Finish the current command first.')
+    else this.yn('Really save?', c => { if (c === 'y') void this.saveAndExit() })
+    this.emit()
+  }
+
+  /**
+   * options.c doset() for the options panel: set a compound option typed
+   * as text.  Returns why the value was refused, or null when it was set.
+   */
+  setOptionText(key: 'pickupTypes' | 'fruit' | 'dogname' | 'catname' | 'horsename' | 'disclose' | 'statushilites' | 'menuColorRules' | 'hiliteStatus', raw: string): string | null {
+    const t = raw.trim()
+    switch (key) {
+      case 'pickupTypes': {
+        const types = t === 'all' || t === '' ? '' : [...new Set(t.split('').filter(ch => PICKUP_CLASSES.some(p => p[0] === ch)))].join('')
+        this.setOption('pickupTypes', types)
+        return null
+      }
+      case 'fruit':
+        if (!t) return 'Name a fruit.'
+        this.setOption('fruit', t.slice(0, 31))
+        this.fruitadd(t.slice(0, 31))
+        return null
+      case 'dogname': case 'catname': case 'horsename':
+        this.setOption(key, t.slice(0, 62))
+        return null
+      case 'disclose':
+        if (!/^([ynq+\-?#]?[iavgco]\s*)*$/i.test(t)) return 'Unknown disclose value.'
+        this.setOption('disclose', t)
+        return null
+      case 'statushilites': {
+        const n = parseInt(t, 10)
+        if (isNaN(n) || n < 0) return 'Give a number of turns (0 = off).'
+        this.setOption('statushilites', n)
+        return null
+      }
+      case 'menuColorRules':
+        if (!parseMenuColor(t)) return 'Bad menucolor rule.'
+        this.setOption('menuColorRules', [...this.options.menuColorRules, t])
+        return null
+      case 'hiliteStatus':
+        if (!parseStatusHilite(t)) return 'Bad hilite_status rule.'
+        this.setOption('hiliteStatus', [...this.options.hiliteStatus, t])
+        return null
+    }
   }
 
   /** allmain.c: the legacy introduction (com_pager(1)) for a new game */
@@ -1760,7 +1846,8 @@ export class GameEngine {
       return this.handleKey({ key })
     }
     if (this.mode.kind !== 'normal') return
-    if (!dx && !dy) return this.handleKey({ key: 's' })
+    // a click on the hero searches (the command bar's Search)
+    if (!dx && !dy) return this.runCommand('search')
     this.messages = []
     if (adjacent) this.timed(() => this.domove(dx, dy, false))
     else this.travel(x, y)
@@ -2011,6 +2098,30 @@ export class GameEngine {
   /** climb the stairs up from where the hero stands (the cursed potion of levitation) */
   climbUp(): void {
     this.doUp()
+  }
+
+  /**
+   * the command bar's Go up / down: no square has both, so up on up stairs or
+   * an up ladder, otherwise down (stairs, ladder, a known hole, trap door or
+   * pit). Levitation you control comes first: the first press brings you down
+   * (even on up stairs), a second press then climbs.
+   */
+  private doStairs(): void {
+    const L = this.level
+    const h = this.w.hero
+    const { x, y } = this.heroPos
+    const controlled = Traps.Levitation(this) && (!!h.levitationSpecial ||
+      h.inv.getItems().some(o => o.invoked && o.oartifact && Arti.ARTIFACTS[o.oartifact].inv === 'levitation'))
+    if (controlled) return this.doDown()
+    const here = (p?: { x: number; y: number } | null) => !!p && p.x === x && p.y === y
+    const up = (here(L.sstairs) && L.sstairs!.up) || here(L.upstair) || L.at(x, y).typ === Terrain.UPLADDER
+    if (up) return this.doUp()
+    const down = (here(L.sstairs) && !L.sstairs!.up) || here(L.dnstair) || L.at(x, y).typ === Terrain.DNLADDER
+    const trap = L.trapAt(x, y)
+    if (!down && !Traps.Levitation(this) && !(trap && trap.tseen && (isHole(trap.ttyp) || isPit(trap.ttyp)))) {
+      return this.pline('There are no stairs or ladder here.')
+    }
+    this.doDown()
   }
 
   private doUp(): void {
@@ -3815,19 +3926,6 @@ export class GameEngine {
 
   /* ---------------- information commands ---------------- */
 
-  private doInventory(): void {
-    const entries: MenuEntry[] = []
-    for (const sec of this.w.hero.inv.sections(this.w.knowledge)) {
-      entries.push({ text: sec.heading, heading: true })
-      for (const line of sec.lines) entries.push({ letter: line.letter, text: line.text })
-    }
-    if (!entries.length) {
-      this.pline('Not carrying anything.')
-      return
-    }
-    this.menu('', entries, 'none', () => undefined)
-  }
-
   /** sounds.c dochat() */
   private dochat(dx: number, dy: number): boolean {
     const x = this.heroPos.x + dx
@@ -3894,12 +3992,27 @@ export class GameEngine {
   }
 
   /** dungeon.c dooverview(): the levels visited so far */
+  /** the end-of-game dungeon overview window */
   private doOverview(): void {
     const lines: string[] = []
+    for (const d of this.overview()) {
+      lines.push(`${d.name}: levels ${d.from} to ${d.to}`)
+      for (const L of d.levels) {
+        lines.push(`   Level ${L.depth}${L.here ? ' <- you are here' : ''}${L.notes.length ? `: ${L.notes.join(', ')}` : ''}`)
+        if (L.annotation) lines.push(`      "${L.annotation}"`)
+      }
+    }
+    this.textWindow('Dungeon overview', lines)
+  }
+
+  /** dungeon.c dooverview(): the dungeons and the levels visited, with what is notable on each (the Dungeon tab) */
+  private overview(): DungeonOverview[] {
+    const out: DungeonOverview[] = []
     for (const d of this.w.dungeon.dungeons) {
       const visited = [...this.w.levels.values()].filter(L => L.id.dnum === d.dnum).sort((a, b) => a.depth - b.depth)
       if (!visited.length) continue
-      lines.push(`${d.name}: levels ${d.depthStart} to ${d.depthStart + d.numLevels - 1}`)
+      const entry: DungeonOverview = { name: d.name, from: d.depthStart, to: d.depthStart + d.numLevels - 1, levels: [] }
+      out.push(entry)
       for (const L of visited) {
         const notes: string[] = []
         if (L.special === 'oracle') notes.push('oracle')
@@ -3914,40 +4027,115 @@ export class GameEngine {
           const br = this.w.dungeon.dungeons[L.sstairs.to.dnum]
           notes.push(`stairs ${L.sstairs.up ? 'up' : 'down'} to ${br.name}`)
         }
-        lines.push(`   Level ${L.depth}${sameLevel(L.id, this.w.uz) ? ' <- you are here' : ''}${notes.length ? `: ${notes.join(', ')}` : ''}`)
-        if (L.flags.annotation) lines.push(`      "${L.flags.annotation}"`)
+        entry.levels.push({ depth: L.depth, here: sameLevel(L.id, this.w.uz), notes, annotation: L.flags.annotation })
       }
     }
-    this.textWindow('Dungeon overview', lines)
+    return out
   }
 
-  private doPrevMessages(): void {
-    const hist = this.w.messageHistory.slice(-40)
-    this.textWindow('Message history', hist.length ? hist : ['(no messages)'])
-  }
-
-  doAttributes(): void {
+  /** cmd.c doattributes() (^X), for the Attributes tab: who the hero is, and the skills it has */
+  private attributesView(): AttributesView {
     const h = this.w.hero
     const p = h.player
-    const lines = [
-      `${p.name} the ${p.alignment.toLowerCase()} ${p.race.toLowerCase()} ${p.role}`,
-      `Experience level ${p.level} (${p.experience} points, ${this.experienceManager.getExperienceToNextLevel(p)} to go)`,
-      `${dungeonOf(this.w.dungeon, this.w.uz).name}, level ${this.w.depth} (deepest ${h.deepest}), turn ${this.w.turn}`,
-      `Alignment record ${h.alignRecord}, luck ${this.luckTotal()}`,
-      `Intrinsics: ${[...p.intrinsics].join(', ') || 'none'}`,
-      '',
-      'Weapon skills:'
-    ]
     const names = ['', 'dagger', 'knife', 'axe', 'pick-axe', 'short sword', 'broadsword', 'long sword', 'two-handed sword',
       'scimitar', 'saber', 'club', 'mace', 'morning star', 'flail', 'hammer', 'quarterstaff', 'polearms', 'spear', 'trident',
       'lance', 'bow', 'sling', 'crossbow', 'dart', 'shuriken', 'boomerang', 'whip', 'unicorn horn', 'attack spells',
       'healing spells', 'divination spells', 'enchantment spells', 'clerical spells', 'escape spells', 'matter spells',
       'bare handed combat', 'two weapon combat', 'riding']
     const lvl = ['Restricted', 'Unskilled', 'Basic', 'Skilled', 'Expert', 'Master', 'Grand Master']
-    h.skills.forEach((s, i) => {
-      if (i && s.level > 0) lines.push(`  ${names[i].padEnd(20)} ${lvl[s.level]}`)
+    const skills: AttributesView['skills'] = []
+    h.skills.forEach((sk, i) => {
+      if (!i || sk.level <= 0) return
+      const needed = sk.level < sk.max ? practiceNeeded(sk.level) : 0
+      skills.push({
+        name: names[i], level: lvl[sk.level], max: lvl[sk.max], practice: sk.advance, needed,
+        canAdvance: !!needed && sk.advance >= needed && h.weaponSlots >= slotsRequired(i, sk.level)
+      })
     })
-    this.textWindow('Attributes', lines)
+    // Luck fades toward its base (+1 at full moon, -1 on Friday the 13th; timeout.c nh_timeout),
+    // faster with the Amulet or an angry god, unless a luckstone holds it
+    const luck = this.luckTotal()
+    const baseluck = (this.moonphase === Moon.FULL_MOON ? 1 : 0) - (this.friday13 ? 1 : 0)
+    const stone = h.inv.getItems().some(o => o.otyp === ObjectType.LUCKSTONE)
+    const fade = Endgame.haveAmulet(this) || h.ugangr ? 300 : 600
+    const why = this.moonphase === Moon.FULL_MOON ? 'the full moon' : this.friday13 ? 'Friday the 13th' : ''
+    const luckNote = h.luck === baseluck ? (why ? ` (${why})` : '')
+      : stone ? ' (your luckstone may keep it from fading)'
+      : ` (fades by 1 every ${fade} turns toward ${baseluck > 0 ? '+' : ''}${baseluck})`
+    const pray = Pray.prayerOutlook(this)
+    // who you are, experience, location and the turn are on the Character tab; the deepest level is in the Dungeon tab
+    const facts: Array<[string, string]> = [
+      ['Alignment record', `${h.alignRecord}`],
+      ['Luck', `${luck > 0 ? '+' : ''}${luck}${luckNote}`],
+      ['Prayer', `${pray.text} (prayer timeout ${h.prayerTimeout})`],
+      ['God anger', `${h.ugangr ?? 0}`],
+      ['Skill slots', `${h.weaponSlots}`]
+    ]
+    if (h.ublessed) facts.push(['Divine protection', `${h.ublessed} AC`])
+    if (h.umortality) facts.push(['Saved from death', `${h.umortality} time${h.umortality === 1 ? '' : 's'}`])
+    // attrib.c exerper()/exerchk(): exercise builds up until the next check
+    const aexe = h.aexe ?? {}
+    return {
+      facts,
+      prayerSafe: pray.safe,
+      exercise: (['strength', 'dexterity', 'constitution', 'wisdom'] as const).map(a => ({ attr: a, value: aexe[a] ?? 0 })),
+      nextExerciseCheck: Math.max(0, (h.nextAttribCheck ?? 600) - this.w.turn),
+      intrinsics: [...p.intrinsics],
+      skills
+    }
+  }
+
+  /**
+   * the Conditions section: everything timed or situational about the hero,
+   * with the turns left where there is a count (the botl conditions name
+   * their hilite_status field)
+   */
+  private conditionsView(): ConditionView[] {
+    const h = this.w.hero
+    const t = h.timeouts
+    const out: ConditionView[] = []
+    const turns = (n: number) => `${n} turn${n === 1 ? '' : 's'} left`
+    const add = (name: string, detail?: string, field?: string) => out.push({ name, detail, field })
+    const enc = ENCUMBRANCE_NAMES[h.inv.capacity(this.carryStats())]
+    if (enc) add(enc, 'carrying too much slows you', 'carrying-capacity')
+    if (t.stoned) add('Turning to stone', turns(t.stoned), 'condition-Stone')
+    if (t.slimed) add('Turning into slime', turns(t.slimed), 'condition-Slime')
+    if (t.strangled) add('Being strangled', turns(t.strangled))
+    if (t.sick) add(t.sickVomitable ? 'Food poisoning' : 'Ill', turns(t.sick), 'condition-FoodPois')
+    if (t.vomiting) add('Nauseated', turns(t.vomiting))
+    if (this.heroBlind()) {
+      const how = t.blind ? turns(t.blind) : h.ucreamed ? `cream on your face, ${turns(h.ucreamed)}` : 'blindfolded'
+      add('Blind', how, 'condition-Blind')
+    }
+    if (t.confusion) add('Confused', turns(t.confusion), 'condition-Conf')
+    if (t.stun) add('Stunned', turns(t.stun), 'condition-Stun')
+    if (t.hallu) add('Hallucinating', turns(t.hallu), 'condition-Hallu')
+    if (h.helpless) add(h.helplessReason.includes('sleep') ? 'Asleep' : 'Helpless', `${h.helplessReason ? h.helplessReason + ', ' : ''}${turns(h.helpless)}`,
+      h.helplessReason.includes('sleep') ? 'condition-Sleep' : 'condition-Paralyzed')
+    if (Traps.Levitation(this)) add('Levitating', t.levitation ? turns(t.levitation) : 'from something you wear', 'condition-Lev')
+    if (h.utrap) add('Trapped', `${h.utraptype ? `in a ${h.utraptype === 'beartrap' ? 'bear trap' : h.utraptype === 'infloor' ? 'the floor' : h.utraptype}, ` : ''}${turns(h.utrap)}`, 'condition-Trapped')
+    if (t.woundedLegs) add('Wounded legs', turns(t.woundedLegs))
+    if (t.deaf) add('Deaf', turns(t.deaf))
+    if (t.glib) add('Slippery fingers', turns(t.glib))
+    if (t.sleepy) add('Drowsy', `you nod off in ${t.sleepy} turn${t.sleepy === 1 ? '' : 's'}`)
+    if (t.fast) add('Very fast', turns(t.fast))
+    if (t.seeInvis) add('Seeing invisible', turns(t.seeInvis))
+    if (t.invis) add('Invisible', turns(t.invis))
+    if (t.detectMonsters) add('Sensing monsters', turns(t.detectMonsters))
+    if (h.upolyd !== undefined) add(`Polymorphed into ${an(MONSTER_LIST[h.upolyd]?.name ?? 'monster')}`, h.mtimedone ? turns(h.mtimedone) : undefined)
+    if (h.ulycn !== undefined) add('Lycanthropy', `infected by ${an(MONSTER_LIST[h.ulycn]?.name ?? 'werecreature')}`)
+    if (h.usteed) { const steed = Steed.steedOf(this); add('Riding', steed ? this.monName(steed) : undefined) }
+    if (h.punished) add('Punished', 'chained to a heavy iron ball')
+    if (h.spellProtection) add('Spell protection', `${h.spellProtection} AC, fading`)
+    if (h.umconf) add('Hands glowing red', `the next ${h.umconf} hit${h.umconf === 1 ? '' : 's'} confuse${h.umconf === 1 ? 's' : ''}`)
+    if (h.uinvault) add('In a vault', `a guard comes in ${Vault.VAULT_GUARD_TIME - (h.uinvault % Vault.VAULT_GUARD_TIME)} turns`)
+    if (h.sokobanPenalties) add('Sokoban penalties', `${h.sokobanPenalties} (each cost Luck)`)
+    if (h.udemigod && h.udgCnt) add('The Wizard of Yendor', `comes back in ${h.udgCnt} turns`)
+    for (const acct of Shops.shopAccounts(this)) {
+      if (acct.owe) add('Shop bill', `${acct.owe} zorkmids owed to ${acct.name}`)
+      if (acct.credit) add('Shop credit', `${acct.credit} zorkmids with ${acct.name}`)
+    }
+    return out
   }
 
   /** cmd.c enlightenment(MAGICENLIGHTENMENT): what the hero is, plainly told */
@@ -4446,8 +4634,10 @@ export class GameEngine {
       ac: this.heroAC(),
       xlvl: p.level,
       exp: p.experience,
+      expNext: p.level < 30 ? this.experienceManager.getExperienceRequired(p.level + 1) : undefined,
       turn: this.w.turn,
       hunger: HUNGER_NAMES[h.uhs],
+      nutrition: h.hunger,
       encumbrance: ENCUMBRANCE_NAMES[h.inv.capacity(this.carryStats())],
       conditions,
       score: this.options.showScore ? this.botlScore() : undefined
@@ -4495,16 +4685,27 @@ export class GameEngine {
       map: this.buildMap(),
       cursor: m.kind === 'getpos' ? { ...m.pos } : { ...this.heroPos },
       messages: [...this.messages],
+      log: this.w.messageHistory.slice(),
       prompt,
       overlay,
       status: this.buildStatus(),
       gameOver: this.gameOver,
       hasSavedGame: this.savedGameExists,
+      greeting: this.greeting,
+      attributes: this.attributesView(),
+      conditions: this.conditionsView(),
+      discoveries: Actions.discoveries(this),
+      dungeon: this.overview(),
+      deepest: this.w.hero.deepest,
+      spells: spellRows(this),
+      heroTile: this.heroCell().tile,
+      twoWeapon: this.w.hero.inv.twoweap,
+      wizard: this.gameMode === 'wizard',
       effects: this.effects.length ? { seq: this.effectSeq, frames: this.effects } : undefined,
-      permInvent: this.options.permInvent ? this.w.hero.inv.sections(this.w.knowledge).flatMap(sec => [
+      inventory: this.w.hero.inv.sections(this.w.knowledge).flatMap(sec => [
         { text: sec.heading, heading: true },
-        ...sec.lines.map(l => ({ letter: l.letter, text: l.text, ...this.menuColor(l.text) }))
-      ]) : undefined
+        ...sec.lines.map(l => ({ letter: l.letter, text: l.text, oid: l.item.oid, inUse: InvCmd.itemInUse(this, l.item) || undefined, actions: this.itemActions(l.item), ...this.menuColor(l.text) }))
+      ])
     }
   }
 
@@ -4753,7 +4954,7 @@ export class GameEngine {
       this.messages = []
       this.phase = 'playing'
       this.updateVision()
-      this.pline(`Hello ${this.w.hero.player.name}, welcome back to NetHack!`)
+      this.greeting = `Hello ${this.w.hero.player.name}, welcome back to WebHack!`
       this.realWorldEffects()
       this.emit()
       return true

@@ -42,8 +42,9 @@ describe('fruit', () => {
     expect(fruitname(true)).toBe('mango juice')
     const held = g.w.hero.inv.addItem(m)
     g.w.hero.hunger = 300
-    keys(g, 'e', held.invlet!)
-    for (let i = 0; i < 5; i++) keys(g, 's')
+    g.runCommand('eat')
+    keys(g, held.invlet!)
+    for (let i = 0; i < 5; i++) g.runCommand('search')
     expect(history(g)).toMatch(/My, this is a yummy mango!/)
   })
 
@@ -89,7 +90,7 @@ describe('autodig, sortloot, verbose, showscore', () => {
     clearArea(g)
     const { x, y } = g.heroPos
     for (const t of [O.SCR_LIGHT, O.LONG_SWORD, O.APPLE, O.DAGGER]) g.level.placeObject(g.newObject(t, false), x, y)
-    keys(g, ',')
+    g.runCommand('pickup')
     const lines = g.getView().overlay!.lines.map(l => l.text)
     expect(lines[0]).toBe('Weapons')
     const wi = lines.indexOf('Weapons')
@@ -101,7 +102,7 @@ describe('autodig, sortloot, verbose, showscore', () => {
     const g = newEngine('Valkyrie', { verbose: false, showScore: true })
     clearArea(g)
     const dagger = g.w.hero.inv.getItems().find(o => o.otyp === O.DAGGER)!
-    keys(g, 'd', dagger.invlet!)
+    g.inventoryAction('drop', [dagger.oid])
     expect(history(g)).not.toMatch(/You drop/)
     expect(g.getView().status!.score).toBeGreaterThanOrEqual(0)
     expect(newEngine().getView().status!.score).toBeUndefined()
@@ -121,18 +122,19 @@ describe('disclose and paranoid_confirmation', () => {
   it('paranoid quit wants "yes" typed out', () => {
     const g = newEngine('Valkyrie', { paranoid: 'quit pray' })
     g.gameMode = 'normal'
-    keys(g, '#', ...'quit', 'Enter')
+    g.runExtended('quit')
     expect(g.getView().prompt).toMatch(/Really quit\? \(yes\|no\)/)
     keys(g, 'y', 'Enter')
     expect(g.isGameOver()).toBe(false)
-    keys(g, '#', ...'quit', 'Enter', ...'yes', 'Enter')
+    g.runExtended('quit')
+    keys(g, ...'yes', 'Enter')
     expect(g.isGameOver()).toBe(true)
   })
 
   it('without paranoid pray, #pray does not ask', () => {
     const g = newEngine('Valkyrie', { paranoid: '' })
     g.gameMode = 'normal'
-    keys(g, '#', ...'pray', 'Enter')
+    g.runExtended('pray')
     expect(history(g)).toMatch(/You begin praying to/)
   })
 })
@@ -166,14 +168,12 @@ describe('display options', () => {
     expect(g.getView().map[p.position.y][p.position.x].inverse).toBe(true)
   })
 
-  it('menucolors color matching menu lines; perm_invent lists the inventory', () => {
+  it('menucolors color matching menu lines; the inventory panel lists the inventory', () => {
     expect(parseMenuColor('"uncursed"=green&bold')!.ca).toEqual({ color: 2, attr: 'bold' })
-    const g = newEngine('Valkyrie', { menucolors: true, menuColorRules: ['"long sword"=red'], permInvent: true })
-    keys(g, 'i')
-    const line = g.getView().overlay!.lines.find(l => /long sword/.test(l.text))!
+    const g = newEngine('Valkyrie', { menucolors: true, menuColorRules: ['"long sword"=red'] })
+    const line = g.getView().inventory!.find(l => /long sword/.test(l.text))!
     expect(line.color).toBe(1)
-    keys(g, 'Escape')
-    expect(g.getView().permInvent!.some(l => /long sword/.test(l.text))).toBe(true)
+    expect(line.letter).toBe('a')
   })
 
   it('hilite_status colors low hit points and recent changes', () => {

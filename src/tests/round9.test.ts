@@ -47,7 +47,7 @@ describe('shades', () => {
     const shade = place(g, 'shade')
     shade.currentHP = shade.maxHP = 300
     for (let i = 0; i < 30 && !/passes harmlessly through/.test(history(g)); i++) {
-      g.handleKey({ key: 'F' })
+      g.runCommand('fight')
       g.handleKey({ key: dirKey(g) })
     }
     expect(history(g)).toMatch(/Your long sword passes harmlessly through the shade\./)
@@ -56,7 +56,7 @@ describe('shades', () => {
     const saber = give(g, O.SILVER_SABER)
     h.inv.wield(saber)
     for (let i = 0; i < 30 && shade.currentHP === 300; i++) {
-      g.handleKey({ key: 'F' })
+      g.runCommand('fight')
       g.handleKey({ key: dirKey(g) })
     }
     expect(shade.currentHP).toBeLessThan(300)
@@ -71,7 +71,7 @@ describe('objects and tools', () => {
     const spot = { x: g.heroPos.x + 2 * side(g), y: g.heroPos.y }
     g.level.placeObject(gem, spot.x, spot.y)
     for (let i = 0; i < 40 && !g.w.hero.inv.getItems().includes(gem); i++) {
-      g.handleKey({ key: 'a' })
+      g.runExtended('apply')
       g.handleKey({ key: hook.invlet! })
       g.handleKey({ key: dirKey(g) })
       g.handleKey({ key: dirKey(g) })
@@ -91,7 +91,7 @@ describe('objects and tools', () => {
     const ruby = give(g, O.RUBY)
     g.w.knowledge.discover(O.RUBY)
     const luck = g.w.hero.luck
-    g.handleKey({ key: 't' })
+    g.runCommand('throw')
     g.handleKey({ key: ruby.invlet! })
     g.handleKey({ key: dirKey(g) })
     expect(history(g)).toMatch(/The gray unicorn catches the ruby\./)
@@ -129,7 +129,7 @@ describe('objects and tools', () => {
     for (let i = 0; i < 200 && !/In a cloud of smoke/.test(history(g)); i++) {
       const p = give(g, smoky.id)
       g.w.born = []
-      g.handleKey({ key: 'q' })
+      g.runCommand('quaff')
       g.handleKey({ key: p.invlet! })
       g.handleKey({ key: 'Escape' })
     }
@@ -141,13 +141,13 @@ describe('objects and tools', () => {
     const h = g.w.hero
     for (const o of [...h.inv.getItems()]) if (h.inv.isWorn(o)) h.inv.takeOff(o)
     const shirt = give(g, O.T_SHIRT)
-    g.handleKey({ key: 'r' })
+    g.runCommand('read')
     g.handleKey({ key: shirt.invlet! })
     expect(history(g)).toMatch(/It reads: "[^"]+"/)
     const mail = give(g, O.PLATE_MAIL)
     h.inv.wear(shirt)
     h.inv.wear(mail)
-    g.handleKey({ key: 'r' })
+    g.runCommand('read')
     g.handleKey({ key: shirt.invlet! })
     expect(history(g)).toMatch(/Your shirt is obscured by your mail\./)
   })
@@ -200,9 +200,7 @@ describe('objects and tools', () => {
     pit.tseen = true
     newt.mtrapped = true
     for (let i = 0; i < 40 && newt.mtrapped; i++) {
-      g.handleKey({ key: '#' })
-      for (const c of 'untrap') g.handleKey({ key: c })
-      g.handleKey({ key: 'Enter' })
+      g.runExtended('untrap')
       g.handleKey({ key: dirKey(g) })
     }
     expect(history(g)).toMatch(/You pull the newt out of the pit\./)

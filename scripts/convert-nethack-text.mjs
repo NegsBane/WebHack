@@ -17,7 +17,8 @@ if (!srcDir) {
   console.error('usage: node scripts/convert-nethack-text.mjs <dat-dir>')
   process.exit(1)
 }
-const read = name => fs.readFileSync(path.join(srcDir, name), 'utf8').replace(/\r\n/g, '\n')
+// the game calls itself WebHack (rec.games.roguelike.nethack keeps its name)
+const read = name => fs.readFileSync(path.join(srcDir, name), 'utf8').replace(/\r\n/g, '\n').replace(/\bNetHack\b/g, 'WebHack')
 const lines = name => read(name).split('\n').filter(l => l.trim() && !l.startsWith('#'))
 
 // oracles.txt: consultations separated by "-----" lines

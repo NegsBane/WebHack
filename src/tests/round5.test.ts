@@ -44,7 +44,7 @@ describe("the hero's polymorphed form", () => {
     for (let i = 0; i < 10 && !done; i++) {
       const mon = place(g, 'jackal')
       mon.currentHP = mon.maxHP = 100
-      g.handleKey({ key: 'F' })
+      g.runCommand('fight')
       g.handleKey({ key: 'l' })
       done = /You digest the jackal\./.test(history(g))
       if (monsterManager.getMonster(mon.id)) monsterManager.destroyMonster(mon.id)
@@ -61,7 +61,7 @@ describe("the hero's polymorphed form", () => {
     const mon = place(g, 'hill orc')
     mon.currentHP = mon.maxHP = 200
     for (let i = 0; i < 10 && !/expel/.test(history(g)); i++) {
-      g.handleKey({ key: 'F' })
+      g.runCommand('fight')
       g.handleKey({ key: 'l' })
     }
     expect(history(g)).toMatch(/The hill orc can't see in there!/)
@@ -75,7 +75,7 @@ describe("the hero's polymorphed form", () => {
     g.w.hero.hunger = 500
     place(g, 'cockatrice')
     for (let i = 0; i < 10 && !g.isGameOver() && !/englut/.test(history(g)); i++) {
-      g.handleKey({ key: 'F' })
+      g.runCommand('fight')
       g.handleKey({ key: 'l' })
       g.handleKey({ key: 'y' })
     }
@@ -98,7 +98,7 @@ describe("the hero's polymorphed form", () => {
     for (let i = 0; i < 40 && g2.w.hero.upolyd !== undefined; i++) {
       monsterManager.moveMonster(fire.id, { x: g2.heroPos.x + 1, y: g2.heroPos.y, z: g2.z })
       g2.w.hero.player.hitPoints = 500
-      g2.handleKey({ key: 's' })
+      g2.runCommand('search')
     }
     expect(history(g2)).toMatch(/You go up in flames!/)
   })
@@ -112,7 +112,7 @@ describe("the hero's polymorphed form", () => {
     const mace = h.inv.addItem(g.newObject(ObjectType.MACE, false))
     mace.cursed = false
     mace.erodeproof = false
-    g.handleKey({ key: 'e' })
+    g.runCommand('eat')
     g.handleKey({ key: mace.invlet! })
     expect(history(g)).toMatch(/This mace is delicious!/)
     expect(h.inv.getItems()).not.toContain(mace)
@@ -121,7 +121,7 @@ describe("the hero's polymorphed form", () => {
     const g2 = newEngine()
     Poly.polymon(g2, pm('ghoul'))
     const apple = g2.w.hero.inv.addItem(g2.newObject(ObjectType.APPLE, false))
-    g2.handleKey({ key: 'e' })
+    g2.runCommand('eat')
     g2.handleKey({ key: apple.invlet! })
     expect(g2.w.hero.inv.getItems()).toContain(apple)
   })
@@ -135,13 +135,13 @@ describe('sliming', () => {
     const slime = place(g, 'green slime')
     for (let i = 0; i < 100 && !h.timeouts.slimed; i++) {
       monsterManager.moveMonster(slime.id, { x: g.heroPos.x + 1, y: g.heroPos.y, z: g.z })
-      g.handleKey({ key: 's' })
+      g.runCommand('search')
     }
     expect(history(g)).toMatch(/You don't feel very well\./)
     monsterManager.destroyMonster(slime.id)
     expect(g.getView().status!.conditions).toContain('Slime')
     g.gameMode = 'normal'
-    for (let i = 0; i < 12 && !g.isGameOver(); i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 12 && !g.isGameOver(); i++) g.runCommand('search')
     const msgs = history(g)
     expect(msgs).toMatch(/You are turning a little green\./)
     expect(msgs).toMatch(/Your limbs are getting oozy\./)
@@ -162,12 +162,10 @@ describe('sliming', () => {
     g2.w.hero.luck = 5
     g2.w.hero.ugangr = 0
     g2.w.hero.prayerTimeout = 0
-    g2.handleKey({ key: '#' })
-    for (const ch of 'pray') g2.handleKey({ key: ch })
-    g2.handleKey({ key: 'Enter' })
+    g2.runExtended('pray')
     g2.handleKey({ key: 'y' })
     g2.handleKey({ key: 'n' })
-    for (let i = 0; i < 5; i++) g2.handleKey({ key: 's' })
+    for (let i = 0; i < 5; i++) g2.runCommand('search')
     expect(history(g2)).toMatch(/The slime disappears\./)
     expect(g2.w.hero.timeouts.slimed).toBe(0)
   })
@@ -203,7 +201,7 @@ describe('the remaining spells', () => {
     p.level = 20
     p.hitPoints = p.maxHitPoints = 500
     // a turn passes, so the welcome message is gone
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     return g
   }
   function cast(g: GameEngine, otyp: number, ...keys: string[]): void {
@@ -213,7 +211,7 @@ describe('the remaining spells', () => {
     if ((h.skills[school]?.level ?? 0) < SkillLevel.P_SKILLED) h.skills[school] = { level: SkillLevel.P_EXPERT, max: SkillLevel.P_EXPERT, advance: 0 }
     h.player.energy = h.player.maxEnergy = 500
     h.timeouts.confusion = 0
-    g.handleKey({ key: 'Z' })
+    g.runCommand('cast')
     g.handleKey({ key: 'a' })
     for (const k of keys) g.handleKey({ key: k })
   }
@@ -276,15 +274,11 @@ describe('the remaining spells', () => {
     const h = g.w.hero
     h.hunger = 900
     const start = { ...g.heroPos }
-    g.handleKey({ key: '#' })
-    for (const ch of 'jump') g.handleKey({ key: ch })
-    g.handleKey({ key: 'Enter' })
+    g.runExtended('jump')
     for (const k of ['l', 'l', 'l', '.']) g.handleKey({ key: k })
     expect(history(g)).toMatch(/Illegal move!/)
     expect(g.heroPos).toEqual(start)
-    g.handleKey({ key: '#' })
-    for (const ch of 'jump') g.handleKey({ key: ch })
-    g.handleKey({ key: 'Enter' })
+    g.runExtended('jump')
     for (const k of ['l', 'l', 'j', '.']) g.handleKey({ key: k })
     expect(g.heroPos).toEqual({ x: start.x + 2, y: start.y + 1 })
 
@@ -302,13 +296,13 @@ describe('exercise, luckstones and the moon', () => {
     h.player.attributes.wisdom = 10
     h.aexe = { wisdom: 50 }
     h.nextAttribCheck = g.w.turn + 1
-    for (let i = 0; i < 3; i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 3; i++) g.runCommand('search')
     expect(history(g)).toMatch(/You must have been very observant\./)
     expect(h.player.attributes.wisdom).toBe(11)
     h.player.attributes.dexterity = 12
     h.aexe = { dexterity: -50 }
     h.nextAttribCheck = g.w.turn + 1
-    for (let i = 0; i < 3; i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 3; i++) g.runCommand('search')
     expect(history(g)).toMatch(/You haven't been working on reflexes lately\./)
     expect(h.player.attributes.dexterity).toBe(11)
     // fighting exercises strength (harder the stronger you are)
@@ -316,7 +310,7 @@ describe('exercise, luckstones and the moon', () => {
     const before = h.aexe.strength ?? 0
     const mon = place(g, 'jackal')
     mon.currentHP = mon.maxHP = 500
-    for (let i = 0; i < 20; i++) { g.handleKey({ key: 'F' }); g.handleKey({ key: 'l' }) }
+    for (let i = 0; i < 20; i++) { g.runCommand('fight'); g.handleKey({ key: 'l' }) }
     expect(h.aexe.strength ?? 0).toBeGreaterThan(before)
   })
 
@@ -338,11 +332,11 @@ describe('exercise, luckstones and the moon', () => {
     stone.cursed = false
     stone.blessed = true
     while (g.w.turn % 600 !== 599) g.w.turn++
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     expect(h.luck).toBe(2)
     h.inv.removeItem(stone)
     while (g.w.turn % 600 !== 599) g.w.turn++
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     expect(h.luck).toBe(1)
   })
 
@@ -358,7 +352,7 @@ describe('exercise, luckstones and the moon', () => {
     g.friday13 = false
     g.w.hero.luck = 0
     while (g.w.turn % 600 !== 599) g.w.turn++
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     expect(g.w.hero.luck).toBe(1)
   })
 })
@@ -369,7 +363,7 @@ describe('hunger', () => {
     const h = g.w.hero
     h.player.attributes.strength = 16
     h.hunger = 52
-    for (let i = 0; i < 5 && h.uhs < 3; i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 5 && h.uhs < 3; i++) g.runCommand('search')
     expect(history(g)).toMatch(/You (are beginning to )?feel weak|Valkyrie needs food, badly!/)
     expect(h.player.attributes.strength).toBe(15)
     h.hunger = 900
@@ -420,7 +414,7 @@ describe('shop details', () => {
     wand.unpaid = true
     shk.isshk!.bill.push({ oid: wand.oid, price: 100, quan: 1 })
     const before = shk.isshk!.debit
-    g.handleKey({ key: 'z' })
+    g.runCommand('zap')
     g.handleKey({ key: wand.invlet! })
     g.handleKey({ key: 'k' })
     expect(history(g)).toMatch(/Usage fee, \d+ zorkmids?\./)
@@ -434,7 +428,7 @@ describe('shop details', () => {
     const wand = g.w.hero.inv.addItem(g.newObject(ObjectType.WAN_DIGGING, false))
     wand.spe = 5
     const wallTyp = L.at(r.lx - 1, y).typ
-    g.handleKey({ key: 'z' })
+    g.runCommand('zap')
     g.handleKey({ key: wand.invlet! })
     g.handleKey({ key: 'h' })
     expect(L.at(r.lx - 1, y).typ).toBe(Terrain.DOOR)
@@ -442,7 +436,7 @@ describe('shop details', () => {
     g.handleKey({ key: 'y' })
     expect(history(g)).toMatch(/Mollified, .* accepts your restitution\./)
     expect(shk.disposition).not.toBe(MonsterDisposition.HOSTILE)
-    for (let i = 0; i < 12 && L.at(r.lx - 1, y).typ !== wallTyp; i++) g.handleKey({ key: 's' })
+    for (let i = 0; i < 12 && L.at(r.lx - 1, y).typ !== wallTyp; i++) g.runCommand('search')
     expect(L.at(r.lx - 1, y).typ).toBe(wallTyp)
     expect(history(g)).toMatch(/Suddenly, a section of wall closes up!/)
   })
@@ -530,18 +524,18 @@ describe('infravision, telepathy, warning and monster detection', () => {
     const far = place(g, 'hill orc', 6 * side(g))
     const p = g.w.hero.inv.addItem(g.newObject(ObjectType.POT_MONSTER_DETECTION, false))
     p.blessed = p.cursed = false
-    g.handleKey({ key: 'q' })
+    g.runCommand('quaff')
     g.handleKey({ key: p.invlet! })
     expect(history(g)).toMatch(/You sense the presence of monsters\./)
     expect(glyphAt(g, far.position.x, far.position.y)).toBe('o')
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     expect(g.canSpotMonster(far)).toBe(false)
     const b = g.w.hero.inv.addItem(g.newObject(ObjectType.POT_MONSTER_DETECTION, false))
     b.blessed = true
     b.cursed = false
-    g.handleKey({ key: 'q' })
+    g.runCommand('quaff')
     g.handleKey({ key: b.invlet! })
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     expect(g.w.hero.timeouts.detectMonsters).toBeGreaterThan(0)
     expect(g.canSpotMonster(far)).toBe(true)
   })
@@ -562,7 +556,7 @@ describe('mirrors, bugles and lizard corpses', () => {
       m = h.inv.addItem(g.newObject(ObjectType.MIRROR, false))
       m.cursed = false
     }
-    g.handleKey({ key: 'a' })
+    g.runExtended('apply')
     g.handleKey({ key: m.invlet! })
     g.handleKey({ key: dir })
     return m
@@ -594,7 +588,7 @@ describe('mirrors, bugles and lizard corpses', () => {
     orc.confusedTimer = 30
     for (let i = 0; i < 5 && orc.confusedTimer; i++) {
       orc.movePoints = 12
-      g.handleKey({ key: 's' })
+      g.runCommand('search')
     }
     expect(history(g)).toMatch(/The hill orc eats a lizard corpse\./)
     expect(history(g)).toMatch(/The hill orc seems steadier now\./)
@@ -616,7 +610,7 @@ describe('mirrors, bugles and lizard corpses', () => {
     s1.currentHP = 5
     for (let i = 0; i < 5 && s2.aiState === MonsterAIState.SLEEPING; i++) {
       s1.movePoints = 12
-      g.handleKey({ key: 's' })
+      g.runCommand('search')
     }
     expect(history(g)).toMatch(/The soldier plays a bugle!|You hear a bugle playing reveille!/)
     expect(s2.aiState).not.toBe(MonsterAIState.SLEEPING)

@@ -50,45 +50,16 @@ export const COMMAND_MAP: Record<string, Command> = {
   'ArrowRight': { type: 'move', direction: 'east', shift: false },
 
   // Inventory commands
-  'i': { type: 'inventory', action: 'show' },
-  'd': { type: 'inventory', action: 'drop' },
-  'p': { type: 'inventory', action: 'pickup' },
-  'w': { type: 'inventory', action: 'wield' },
-  'W': { type: 'inventory', action: 'wear' },
-  'T': { type: 'inventory', action: 'takeoff' },
-  'P': { type: 'inventory', action: 'puton' },
-  'R': { type: 'inventory', action: 'remove' },
-  'q': { type: 'inventory', action: 'quaff' },
-  'r': { type: 'inventory', action: 'read' },
-  'z': { type: 'inventory', action: 'zap' },
-  'a': { type: 'inventory', action: 'apply' },
 
   // Action commands
-  'o': { type: 'action', action: 'open' },
-  'c': { type: 'action', action: 'close' },
-  's': { type: 'action', action: 'search' },
-  '>': { type: 'action', action: 'descend' },
-  '<': { type: 'action', action: 'ascend' },
-  '.': { type: 'action', action: 'wait' },
-  ',': { type: 'action', action: 'pickup' },
-  ':': { type: 'action', action: 'look' },
-  ';': { type: 'action', action: 'lookaround' },
 
   // Combat commands
-  'f': { type: 'combat', action: 'fire' },
-  't': { type: 'combat', action: 'throw' },
-  'F': { type: 'combat', action: 'fight' },
 
   // Magic commands
-  'Z': { type: 'magic', action: 'cast' },
   '#pray': { type: 'magic', action: 'pray' },
   
   // System commands
-  'S': { type: 'system', action: 'save' },
-  'Q': { type: 'system', action: 'quit' },
-  '?': { type: 'system', action: 'help' },
   '/': { type: 'system', action: 'whatisthat' },
-  'v': { type: 'system', action: 'version' },
   
   // Extended commands (accessed via #)
   '#sit': { type: 'action', action: 'sit' },

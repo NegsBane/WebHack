@@ -286,7 +286,7 @@ function deliver(g: GameEngine, msg: QuestMessage): void {
     return
   }
   // deliver_by_window(): a text window; only the summary goes to the message history
-  g.textWindow('', lines)
+  g.textWindow('', lines, undefined, true)
   if (msg.summary) g.w.messageHistory.push(convertLine(g, msg.summary))
 }
 

@@ -822,6 +822,8 @@ export function canMerge(a: ItemInstance, b: ItemInstance): boolean {
   const def = objDef(a.otyp)
   if (!def.mergeable) return false
   if (def.objectClass === ObjectClass.COIN_CLASS) return true
+  // shop merchandise never stacks with the hero's own things
+  if (!!a.unpaid !== !!b.unpaid || !!a.noCharge !== !!b.noCharge) return false
   if (getArtifact(a) || getArtifact(b) || (a.oname ?? '') !== (b.oname ?? '')) return false
   return a.spe === b.spe && a.blessed === b.blessed && a.cursed === b.cursed &&
     a.known === b.known && a.bknown === b.bknown && a.corpsenm === b.corpsenm && !!a.odiluted === !!b.odiluted

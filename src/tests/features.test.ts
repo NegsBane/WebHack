@@ -80,6 +80,93 @@ describe('shopping', () => {
     expect(shk.isshk!.bill.length).toBe(0)
   })
 
+  /** a merchandise square in the shop with a free shop square beside it to step from */
+  function shopSpot(g: GameEngine, room: number) {
+    const L = g.level
+    const r = L.rooms[room]
+    const free = (x: number, y: number) => x >= r.lx && x <= r.hx && y >= r.ly && y <= r.hy && !g.monsterAt(x, y) && !!Shops.costlySpot(g, L, x, y)
+    for (let x = r.lx; x <= r.hx; x++)
+      for (let y = r.ly; y <= r.hy; y++) {
+        if (!L.objectsAt(x, y).length || !free(x, y)) continue
+        for (const [dx, key] of [[-1, 'l'], [1, 'h']] as const)
+          if (free(x + dx, y)) {
+            for (const o of [...L.objectsAt(x + dx, y)]) L.removeObject(o, x + dx, y)
+            return { x, y, from: { x: x + dx, y }, key }
+          }
+      }
+    throw new Error('no merchandise square')
+  }
+
+  it('walking onto merchandise does not autopickup it; picking it up bills it; p pays', () => {
+    const { g, room } = findShop()
+    const L = g.level
+    const shk = Shops.shopkeeperOf(g, L, room)!
+    g.setOption('autopickup', true)
+    g.setOption('pickupTypes', '')
+    const spot = shopSpot(g, room)
+    g.w.hero.player.position = spot.from
+    const goods = [...L.objectsAt(spot.x, spot.y)]
+    g.handleKey({ key: spot.key })
+    expect(g.heroPos).toEqual({ x: spot.x, y: spot.y })
+    // autopickup leaves the shop's things on the floor
+    expect(L.objectsAt(spot.x, spot.y).length).toBe(goods.length)
+    expect(goods.some(o => g.w.hero.inv.getItems().includes(o))).toBe(false)
+    // picking one up puts it on the bill
+    if (L.objectsAt(spot.x, spot.y).length === 1) g.runCommand('pickup')
+    else {
+      g.runCommand('pickup')
+      const line = g.getView().overlay!.lines.find(l => l.letter)!
+      g.handleKey({ key: line.letter! })
+      g.handleKey({ key: 'Enter' })
+    }
+    const held = g.w.hero.inv.getItems().find(o => o.unpaid)
+    expect(held).toBeDefined()
+    expect(shk.isshk!.bill.length).toBeGreaterThan(0)
+    expect(g.w.messageHistory.join(' ')).toMatch(/For you, .* zorkmids? (for this|per)/)
+    expect(g.itemName(held!)).toMatch(/unpaid, \d+ zorkmids?\)/)
+    expect(g.getView().conditions!.find(c => c.name === 'Shop bill')?.detail).toMatch(/^\d+ zorkmids owed to /)
+    // p pays the shopkeeper
+    const gold = g.newObject(ObjectType.GOLD_PIECE, false)
+    gold.quan = 100000
+    g.w.hero.inv.addItem(gold)
+    g.w.hero.player.position = { x: shk.position.x + (shk.position.x > spot.x ? -1 : 1), y: shk.position.y }
+    g.runCommand('pay')
+    while (g.getView().choices) g.handleKey({ key: 'y' })
+    expect(shk.isshk!.bill.length).toBe(0)
+    expect(held!.unpaid).toBe(false)
+  })
+
+  it('dropping an unpaid item takes it off the bill; dropping your own offers to sell it', () => {
+    const { g, room } = findShop()
+    const L = g.level
+    const shk = Shops.shopkeeperOf(g, L, room)!
+    const spot = shopSpot(g, room)
+    g.w.hero.player.position = { x: spot.x, y: spot.y }
+    g.runCommand('pickup')
+    if (g.getView().overlay) {
+      g.handleKey({ key: g.getView().overlay!.lines.find(l => l.letter)!.letter! })
+      g.handleKey({ key: 'Enter' })
+    }
+    const held = g.w.hero.inv.getItems().find(o => o.unpaid)!
+    expect(shk.isshk!.bill.length).toBeGreaterThan(0)
+    g.inventoryAction('drop', [held.oid])
+    expect(held.unpaid).toBe(false)
+    expect(shk.isshk!.bill.length).toBe(0)
+    // the hero's own dagger is something a general store or weapon shop may buy
+    const mine = g.newObject(ObjectType.DAGGER, false)
+    mine.cursed = false
+    g.w.hero.inv.addItem(mine)
+    const goldBefore = Shops.heroGold(g)
+    g.inventoryAction('drop', [mine.oid])
+    const asked = g.getView().prompt ?? ''
+    if (/offers .* gold pieces? for your/.test(asked)) {
+      g.handleKey({ key: 'y' })
+      expect(Shops.heroGold(g)).toBeGreaterThan(goldBefore)
+    } else {
+      expect(g.w.messageHistory.join(' ')).toMatch(/seems uninterested|cannot pay you/)
+    }
+  })
+
   it('leaving without paying angers the shopkeeper', () => {
     const { g, room } = findShop()
     const L = g.level
@@ -135,7 +222,7 @@ describe('containers and tools', () => {
     const pick = g.newObject(ObjectType.PICK_AXE, false)
     pick.cursed = false
     g.w.hero.inv.addItem(pick)
-    g.handleKey({ key: 'a' })
+    g.runExtended('apply')
     g.handleKey({ key: pick.invlet! })
     g.handleKey({ key: 'l' })
     expect(g.level.at(x + 1, y).typ).toBe(Terrain.CORR)

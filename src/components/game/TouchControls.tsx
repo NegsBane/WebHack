@@ -1,8 +1,9 @@
 /**
- * On-screen controls for phones and tablets: a direction pad, the common
- * commands, Run and Ctrl toggles, and a button that opens the device
- * keyboard for typing names and extended commands.  Every button sends
- * the same key the keyboard would.
+ * On-screen controls for phones and tablets: a direction pad, Run and
+ * Ctrl toggles, Esc and Enter, and a button that opens the device keyboard
+ * for typing names and answers (the commands are on the command bar).  The
+ * buttons send the keys the keyboard would; the pad's centre searches (or
+ * means "here" when the game is asking).
  */
 
 import React, { useRef, useState } from 'react'
@@ -12,6 +13,10 @@ interface TouchControlsProps {
   onKey: (input: KeyInput) => void
   /** the answers of a yes/no question being asked, e.g. "ynq" */
   choices?: string | null
+  /** a question is waiting (the pad's centre then means "here / yourself" rather than search) */
+  prompting?: boolean
+  /** the pad's centre when nothing is being asked: search (the command bar's Search) */
+  onSearch: () => void
 }
 
 const PAD: Array<Array<[string, string]>> = [
@@ -20,16 +25,7 @@ const PAD: Array<Array<[string, string]>> = [
   [['b', '↙'], ['j', '↓'], ['n', '↘']]
 ]
 
-/** [key, label, title] */
-const COMMANDS: Array<[string, string, string]> = [
-  ['<', '<', 'go up'], ['>', '>', 'go down'], [',', ',', 'pick up'], ['i', 'i', 'inventory'],
-  ['e', 'e', 'eat'], ['q', 'q', 'quaff'], ['r', 'r', 'read'], ['w', 'w', 'wield'],
-  ['W', 'W', 'wear'], ['T', 'T', 'take off'], ['a', 'a', 'apply'], ['z', 'z', 'zap'],
-  ['Z', 'Z', 'cast'], ['t', 't', 'throw'], ['f', 'f', 'fire'], ['d', 'd', 'drop'],
-  ['o', 'o', 'open'], [':', ':', 'look'], ['#', '#', 'extended command'], ['?', '?', 'help']
-]
-
-export const TouchControls: React.FC<TouchControlsProps> = ({ onKey, choices }) => {
+export const TouchControls: React.FC<TouchControlsProps> = ({ onKey, choices, prompting, onSearch }) => {
   const [run, setRun] = useState(false)
   const [ctrl, setCtrl] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -52,12 +48,8 @@ export const TouchControls: React.FC<TouchControlsProps> = ({ onKey, choices }) 
       <div className="touch-row">
         <div className="touch-pad" role="group" aria-label="Directions">
           {PAD.flat().map(([key, label]) => (
-            <button key={key} className="touch-btn pad" aria-label={key === 's' ? 'search' : `move ${key}`} onClick={() => send(key, true)}>{label}</button>
-          ))}
-        </div>
-        <div className="touch-commands" role="group" aria-label="Commands">
-          {COMMANDS.map(([key, label, title]) => (
-            <button key={key} className="touch-btn" title={title} aria-label={title} onClick={() => send(key)}>{label}</button>
+            <button key={key} className="touch-btn pad" aria-label={key === 's' ? 'search, or here' : `move ${key}`}
+              onClick={() => (key === 's' && !prompting ? onSearch() : send(key, true))}>{label}</button>
           ))}
         </div>
       </div>

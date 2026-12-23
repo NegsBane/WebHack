@@ -76,7 +76,7 @@ describe('the Quest dungeon', () => {
     expect(overlayText(g)).toMatch(/Finally you have returned, Tester./)
     expect(Quest.questStatus(g).metLeader).toBe(true)
     dismiss(g)
-    g.handleKey({ key: 's' })
+    g.runCommand('search')
     expect(g.w.uz).toEqual(questEntrance(g.w.dungeon))
     // the stairs down stay shut until the quest is given
     levelport(g, 'home')
@@ -84,7 +84,7 @@ describe('the Quest dungeon', () => {
     const L = g.level
     const down = L.dnstair!
     g.w.hero.player.position = { x: down.x, y: down.y }
-    g.handleKey({ key: '>' })
+    g.runCommand('stairs')
     expect(history(g)).toMatch(/A mysterious force prevents you from descending\./)
     expect(g.w.uz.dlevel).toBe(1)
     // experienced and devout: the quest is given
@@ -95,7 +95,7 @@ describe('the Quest dungeon', () => {
     expect(Quest.okToQuest(g)).toBe(true)
     dismiss(g)
     g.w.hero.player.position = { x: down.x, y: down.y }
-    g.handleKey({ key: '>' })
+    g.runCommand('stairs')
     expect(g.w.uz).toEqual({ dnum: DungeonNum.QUEST, dlevel: 2 })
   })
 
@@ -117,7 +117,7 @@ describe('the Quest dungeon', () => {
     expect(orb).toBeTruthy()
     const [x, y] = [...g.level.objects.entries()].find(([, l]) => l.includes(orb))![0].split(',').map(Number)
     g.w.hero.player.position = { x, y }
-    g.handleKey({ key: ',' })
+    g.runCommand('pickup')
     // the Bell the nemesis dropped is here too: pick the orb from the menu
     const entry = g.getView().overlay?.lines.find(l => /Orb of Detection/.test(l.text))
     if (entry?.letter) {
@@ -178,9 +178,7 @@ describe('#invoke', () => {
     orb.oartifact = ART.ORB_OF_DETECTION
     orb.age = 0
     const o = g.w.hero.inv.addItem(orb)
-    g.handleKey({ key: '#' })
-    for (const ch of 'invoke') g.handleKey({ key: ch })
-    g.handleKey({ key: 'Enter' })
+    g.runExtended('invoke')
     g.handleKey({ key: o.invlet! })
     expect(history(g)).toMatch(/Your body takes on a strange transparency\.\.\./)
     expect(g.hasIntrinsic('invisible')).toBe(true)
@@ -194,15 +192,11 @@ describe('#invoke', () => {
     const p = g.w.hero.player
     p.maxHitPoints = 40
     p.hitPoints = 10
-    g.handleKey({ key: '#' })
-    for (const ch of 'invoke') g.handleKey({ key: ch })
-    g.handleKey({ key: 'Enter' })
+    g.runExtended('invoke')
     g.handleKey({ key: staff.invlet! })
     expect(history(g)).toMatch(/You feel better\./)
     expect(p.hitPoints).toBe(25)
-    g.handleKey({ key: '#' })
-    for (const ch of 'invoke') g.handleKey({ key: ch })
-    g.handleKey({ key: 'Enter' })
+    g.runExtended('invoke')
     g.handleKey({ key: staff.invlet! })
     expect(history(g)).toMatch(/You feel that the .*staff.* is ignoring you\./i)
   })
@@ -216,7 +210,7 @@ describe('#invoke', () => {
     scroll.cursed = false
     scroll.blessed = true
     const s = g.w.hero.inv.addItem(scroll)
-    g.handleKey({ key: 'r' })
+    g.runCommand('read')
     g.handleKey({ key: s.invlet! })
     g.handleKey({ key: wand.invlet! })
     expect(wand.spe).toBeGreaterThanOrEqual(4)

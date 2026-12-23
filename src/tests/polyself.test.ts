@@ -81,7 +81,7 @@ describe('polymorph', () => {
     const mon = makemon(g.rng, pm('newt'), spot.x, spot.y, g.level, g.heroForMonsters(), g.w.turn)!
     mon.currentHP = mon.maxHP = 200
     const key = ({ '-1,0': 'h', '1,0': 'l', '0,-1': 'k', '0,1': 'j', '-1,-1': 'y', '1,-1': 'u', '-1,1': 'b', '1,1': 'n' } as Record<string, string>)[`${spot.x - g.heroPos.x},${spot.y - g.heroPos.y}`]
-    for (let i = 0; i < 10; i++) { g.handleKey({ key: 'F' }); g.handleKey({ key }) }
+    for (let i = 0; i < 10; i++) { g.runCommand('fight'); g.handleKey({ key }) }
     expect(history(g)).toMatch(/You (bite|sting) the newt|You miss the newt/)
     expect(history(g)).toMatch(/You (bite|sting) the newt/)
   })
@@ -101,7 +101,7 @@ describe('polymorph', () => {
     const g = newEngine()
     g.w.hero.player.attributes.constitution = 25
     const pot = g.w.hero.inv.addItem(g.newObject(ObjectType.POT_POLYMORPH))
-    g.handleKey({ key: 'q' })
+    g.runCommand('quaff')
     g.handleKey({ key: pot.invlet! })
     expect(history(g)).toMatch(/You feel a little strange\.[\s\S]*(You turn into|You feel like a new)/)
   })
@@ -128,7 +128,7 @@ describe('lycanthropy', () => {
     const water = g.newObject(ObjectType.POT_WATER)
     water.blessed = true
     const w = h.inv.addItem(water)
-    g.handleKey({ key: 'q' })
+    g.runCommand('quaff')
     g.handleKey({ key: w.invlet! })
     expect(h.ulycn).toBeUndefined()
     expect(h.upolyd).toBeUndefined()

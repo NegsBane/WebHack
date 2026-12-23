@@ -49,7 +49,7 @@ describe('polearms and bullwhips', () => {
     orc.currentHP = orc.maxHP = 300
     for (let i = 0; i < 30 && orc.currentHP === 300; i++) {
       orc.frozenTimer = 5
-      g.handleKey({ key: 'a' })
+      g.runExtended('apply')
       g.handleKey({ key: pole.invlet! })
       g.handleKey({ key: dirKey(g) })
       g.handleKey({ key: dirKey(g) })
@@ -59,7 +59,7 @@ describe('polearms and bullwhips', () => {
     expect(history(g)).toMatch(/You now wield an? .*\./)
     expect(orc.currentHP).toBeLessThan(300)
     // too close
-    g.handleKey({ key: 'a' })
+    g.runExtended('apply')
     g.handleKey({ key: pole.invlet! })
     g.handleKey({ key: dirKey(g) })
     g.handleKey({ key: '.' })
@@ -78,7 +78,7 @@ describe('polearms and bullwhips', () => {
     orc.mwOid = sword.oid
     for (let i = 0; i < 30 && orc.mwOid; i++) {
       orc.currentHP = orc.maxHP = 300
-      g.handleKey({ key: 'a' })
+      g.runExtended('apply')
       g.handleKey({ key: whip.invlet! })
       g.handleKey({ key: dirKey(g) })
       h.player.hitPoints = 500
@@ -98,7 +98,7 @@ describe('polearms and bullwhips', () => {
     for (let i = 0; i < 20 && !/yank yourself out/.test(history(g)); i++) {
       h.utrap = 5
       h.utraptype = 'pit'
-      g.handleKey({ key: 'a' })
+      g.runExtended('apply')
       g.handleKey({ key: whip.invlet! })
       g.handleKey({ key: dirKey(g) })
     }

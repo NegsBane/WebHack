@@ -16,11 +16,6 @@ function newEngine(role: PlayerRole = 'Valkyrie', alignment: Alignment = 'Lawful
   return g
 }
 
-function type(g: GameEngine, text: string): void {
-  for (const k of text) g.handleKey({ key: k })
-  g.handleKey({ key: 'Enter' })
-}
-
 const messages = (g: GameEngine) => g.getView().messages.join(' ')
 
 function standOnAltar(g: GameEngine, align: number): void {
@@ -39,8 +34,7 @@ function freshCorpse(g: GameEngine, name: string) {
 }
 
 function pray(g: GameEngine, force = false): void {
-  g.handleKey({ key: '#' })
-  type(g, 'pray')
+  g.runExtended('pray')
   g.handleKey({ key: 'y' })
   g.handleKey({ key: force ? 'y' : 'n' })
 }
@@ -53,8 +47,7 @@ describe('altars', () => {
     dagger.cursed = true
     dagger.blessed = false
     const d = g.w.hero.inv.addItem(dagger)
-    g.handleKey({ key: 'd' })
-    g.handleKey({ key: d.invlet! })
+    g.inventoryAction('drop', [d.oid])
     expect(messages(g)).toMatch(/There is a black flash as .*dagger hits the altar/)
     expect(dagger.bknown).toBe(true)
   })
@@ -67,7 +60,7 @@ describe('altars', () => {
     L.at(x + 1, y).altarAlign = 1
     g.w.hero.alignRecord = 5
     const rec = g.w.hero.alignRecord
-    g.handleKey({ key: 'd', ctrl: true })
+    g.runExtended('kick')
     g.handleKey({ key: 'l' })
     expect(messages(g)).toMatch(/How darest thou desecrate my altar!/)
     expect(g.w.hero.alignRecord).toBe(rec - 1)

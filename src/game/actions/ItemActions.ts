@@ -50,21 +50,21 @@ import { tamedog } from '../monsters/Pets'
 import { wipeoutText } from '../world/MakeLevel'
 import { findDrawbridge, isDbWall, openDrawbridge, closeDrawbridge, destroyDrawbridge } from '../world/Drawbridge'
 import { polyself, cantWearReason, heroCantWield, youUnwere, youWere, setUlycn, counterWere, rehumanize, slimeproof } from '../hero/Polyself'
-import { makeHappyShk, checkUnpaidUsage, addDamage, payForDamage, shopdig, insideShop, shopRoomAt, shopWallsAt } from '../shops/Shops'
+import { makeHappyShk, checkUnpaidUsage, addDamage, payForDamage, shopdig, insideShop, shopRoomAt, shopWallsAt, addtobill, addUnpaidToInventory, costlySpot, sellobj } from '../shops/Shops'
 import { watchKickDoor } from '../monsters/Watch'
 import { artitouch, leaderCatches } from '../quest/Quest'
 import { destroyItem } from '../items/Destroy'
 import { startTin, eatEgg, fortuneCookie, fpostfx } from './Food'
 import { punish, unpunish } from '../hero/Punish'
 import { artiSpeak } from './Invoke'
-import { doswapweapon } from '../hero/TwoWeapon'
+import { doswapweapon, untwoweapon } from '../hero/TwoWeapon'
 import { bhitpile, zapyourself, cancelItem } from '../magic/Zap'
 import { scrollOfEarth, stinkingCloud } from '../magic/Regions'
-import { levelTeleport } from './TrapActions'
+import { levelTeleport, activateStatueTrap, trapName } from './TrapActions'
 import { explode } from '../magic/Zap'
 import { setGenocided } from '../monsters/MonsterGen'
 import { GenerationFlags, MonsterFlags2, NetHackSkill } from '../../data/generated/nethackConstants'
-import { ART } from '../items/Artifacts'
+import { ART, SPFX } from '../items/Artifacts'
 import { burnarmor } from '../items/Erode'
 import { animMissile, animBeam } from '../Anim'
 import { zapOverFloor } from '../magic/ZapFloor'
@@ -164,31 +164,65 @@ export function dosearch(g: GameEngine): void {
   dosearch0(g, false)
 }
 
+/** detect.c dosearch0(): look for hidden doors, passages, traps and monsters next to the hero (aflag: automatic searching) */
 export function dosearch0(g: GameEngine, aflag: boolean): void {
   const L = g.level
+  const h = g.w.hero
   const { x: ux, y: uy } = g.heroPos
+  // a searching artifact wielded adds its enchantment; lenses add 2 (when not blind); 5 at most
+  const uwep = h.inv.weapon
+  let fund = uwep?.oartifact && ARTIFACTS[uwep.oartifact].spfx & SPFX.SEARCH ? uwep.spe : 0
+  const blindf = h.blindfolded !== undefined ? h.inv.findById(h.blindfolded) : undefined
+  if (blindf?.otyp === ObjectType.LENSES && !h.timeouts.blind) fund += 2
+  fund = Math.max(0, Math.min(5, fund))
   for (let x = ux - 1; x < ux + 2; x++)
     for (let y = uy - 1; y < uy + 2; y++) {
       if (!L.isOk(x, y) || (x === ux && y === uy)) continue
       const loc = L.at(x, y)
       if (loc.typ === Terrain.SDOOR) {
-        if (rnl(g, 7)) continue
+        if (rnl(g, 7 - fund)) continue
         loc.typ = Terrain.DOOR
         if (loc.door !== DoorState.LOCKED) loc.door = DoorState.CLOSED
         g.stopOccupation()
         g.pline('You find a hidden door.')
         g.exercise('wisdom', true)
       } else if (loc.typ === Terrain.SCORR) {
-        if (rnl(g, 7)) continue
+        if (rnl(g, 7 - fund)) continue
         loc.typ = Terrain.CORR
         g.stopOccupation()
         g.pline('You find a hidden passage.')
         g.exercise('wisdom', true)
-      } else if (!aflag) {
+      } else {
         const mon = monsterAt(g, x, y)
-        // detect.c dosearch0(): hidden monsters are found
-        if (mon && mon.mundetected && (mon.monsterClass.flags1 & MonsterFlags1.M1_CONCEAL || mon.monsterClass.symbol === ';')) g.revealHidden(mon, 'search')
-        else if (mon && !g.canSeeMonster(mon)) g.pline('You feel an unseen monster!')
+        if (mon && !aflag) {
+          // mfind0(): a mimic in disguise, or a hider, is found
+          if (mon.disguise) {
+            mon.disguise = undefined
+            g.stopOccupation()
+            g.exercise('wisdom', true)
+            g.pline(g.canSeeMonster(mon) ? `You find ${an(g.monName(mon).replace(/^the /, ''))}.` : 'You feel an unseen monster!')
+            g.updateVision()
+            return
+          }
+          if (mon.mundetected && (mon.monsterClass.flags1 & MonsterFlags1.M1_CONCEAL || mon.monsterClass.symbol === ';')) {
+            g.revealHidden(mon, 'search')
+            return
+          }
+          if (!g.canSeeMonster(mon)) g.pline('You feel an unseen monster!')
+        }
+        // find_trap(): a hidden trap is found one time in eight (Luck counts)
+        const trap = L.trapAt(x, y)
+        if (trap && !trap.tseen && !rnl(g, 8)) {
+          g.stopOccupation()
+          if (trap.ttyp === TrapType.STATUE_TRAP) {
+            if (activateStatueTrap(g, trap, x, y)) g.exercise('wisdom', true)
+            g.updateVision()
+            return
+          }
+          trap.tseen = true
+          g.exercise('wisdom', true)
+          g.pline(`You find ${an(trapName(trap.ttyp))}.`)
+        }
       }
     }
   g.updateVision()
@@ -216,7 +250,9 @@ export function pickupObjectAt(g: GameEngine, obj: ItemInstance, x: number, y: n
     return false
   }
   L.removeObject(obj, x, y)
-  const stack = h.inv.addItem(obj)
+  // pickup.c pick_obj(): shop merchandise goes on the bill as it is picked up
+  if (!h.uswallow) addtobill(g, obj, x, y)
+  const stack = obj.unpaid ? addUnpaidToInventory(g, obj) : h.inv.addItem(obj)
   if (obj.oartifact) artitouch(g, obj)
   if (obj.otyp === ObjectType.GOLD_PIECE) g.pline(`$ - ${stack.quan} gold piece${stack.quan === 1 ? '' : 's'}.`)
   else g.pline(`${stack.invlet} - ${g.itemName(stack)}.`)
@@ -236,8 +272,10 @@ export function autopickup(g: GameEngine): void {
   // teetering at the edge of a seen pit
   if (t && t.tseen && (t.ttyp === TrapType.PIT || t.ttyp === TrapType.SPIKED_PIT) && !h.utrap) return
   const wanted = (obj: ItemInstance) => (o.pickupThrown && obj.wasThrown) || !o.pickupTypes || o.pickupTypes.includes(objDef(obj.otyp).objectClass === ObjectClass.COIN_CLASS ? '$' : objDef(obj.otyp).symbol)
+  // pickup.c autopick_testobj(): never autopick a shop's merchandise
+  const costly = !!costlySpot(g, g.level, x, y)
   for (const obj of [...g.level.objectsAt(x, y)].reverse()) {
-    if (!wanted(obj) || obj.otyp === ObjectType.BOULDER) continue
+    if (!wanted(obj) || obj.otyp === ObjectType.BOULDER || (costly && !obj.noCharge)) continue
     if (!pickupObject(g, obj)) break
     obj.wasThrown = false
   }
@@ -293,43 +331,35 @@ function dropObject(g: GameEngine, obj: ItemInstance): boolean {
   }
   h.inv.removeItem(obj)
   obj.fromHero = true
-  // merge with an identical floor stack
-  const pile = g.level.objectsAt(x, y)
-  const same = pile.find(o => o !== obj && o.otyp === obj.otyp && o.otyp === ObjectType.GOLD_PIECE)
-  if (same) same.quan += obj.quan
-  else {
-    obj.invlet = undefined
-    g.level.placeObject(obj, x, y)
-  }
+  obj.invlet = undefined
+  g.level.placeObject(obj, x, y)
   if (g.level.at(x, y).typ === Terrain.ALTAR) doaltarobj(g, obj)
   else if (g.options.verbose) g.pline(`You drop ${g.itemName(obj)}.`)
+  // do.c dropz(): in a shop, an unpaid object comes off the bill, gold pays debts, the rest may be sold
+  sellobj(g, obj, x, y)
+  // stackobj(): gold still on the floor joins any gold already here
+  const pile = g.level.objectsAt(x, y)
+  const same = obj.otyp === ObjectType.GOLD_PIECE && pile.includes(obj) ? pile.find(o => o !== obj && o.otyp === ObjectType.GOLD_PIECE) : undefined
+  if (same) {
+    same.quan += obj.quan
+    g.level.removeObject(obj, x, y)
+  }
   g.updateVision()
   return true
 }
 
-export function doDrop(g: GameEngine): void {
-  g.getobj('drop', () => true, obj => {
-    if (obj) g.timed(() => dropObject(g, obj))
-  })
-}
-
-export function doMultiDrop(g: GameEngine): void {
-  const h = g.w.hero
-  const entries = h.inv.sections(g.w.knowledge).flatMap(sec => [
-    { text: sec.heading, heading: true },
-    ...sec.lines.map(l => ({ letter: l.letter, text: l.text, value: l.item }))
-  ])
-  if (!entries.length) {
-    g.pline("You have nothing to drop.")
-    return
-  }
-  g.menu('What would you like to drop?', entries, 'any', chosen => {
-    if (!chosen.length) return
-    g.timed(() => {
-      let any = false
-      for (const c of chosen) any = dropObject(g, c.value as ItemInstance) || any
-      return any
-    })
+/**
+ * do.c dodrop() / doddrop(): drop these, as one move (the inventory's
+ * right-click menu); with `one`, just one from each stack
+ */
+export function dropItems(g: GameEngine, objs: ItemInstance[], one = false): void {
+  g.timed(() => {
+    let any = false
+    for (const o of objs) {
+      const obj = one && o.quan > 1 ? g.w.hero.inv.splitStack(o, 1, allocOid()) : o
+      any = dropObject(g, obj) || any
+    }
+    return any
   })
 }
 
@@ -337,150 +367,156 @@ export function doMultiDrop(g: GameEngine): void {
 /* wield / wear                                                        */
 /* ------------------------------------------------------------------ */
 
-export function doWield(g: GameEngine): void {
-  const isWep = (o: ItemInstance) => {
-    const d = objDef(o.otyp)
-    return d.objectClass === ObjectClass.WEAPON_CLASS || (d.objectClass === ObjectClass.TOOL_CLASS && (d.skill ?? 0) !== 0)
-  }
-  g.getobj('wield', isWep, obj => {
-    const h = g.w.hero
-    if (obj && heroCantWield(g)) {
-      g.pline("You can't wield anything in your current form.")
-      return
-    }
-    if (obj && h.inv.isWielded(obj)) {
-      g.pline(`You are already wielding that!`)
-      return
-    }
-    // wield.c dowield(): wielding the secondary weapon swaps the two
-    if (obj && obj === h.inv.swapWeapon) {
-      g.timed(() => doswapweapon(g))
-      return
-    }
-    g.timed(() => {
-      // wield.c ready_weapon(): retouch_object()
-      if (obj?.oartifact && !heroTouchArtifact(g, obj)) return true
-      const r = h.inv.wield(obj)
-      if (!r.success) {
-        g.pline(r.message ?? "You can't wield that.")
-        return false
-      }
-      if (!obj) {
-        g.pline('You are empty handed.')
-        return true
-      }
-      g.pline(`${obj.invlet} - ${g.itemName(obj)}.`)
-      artiSpeak(g, obj)
-      if (obj.cursed) g.pline(`${xname(obj, g.w.knowledge)[0].toUpperCase()}${xname(obj, g.w.knowledge).slice(1)} welds itself to your hand!`)
-      return true
-    })
-  }, true)
+/** something that can be wielded: a weapon or a weapon-tool */
+export const isWieldable = (o: ItemInstance) => {
+  const d = objDef(o.otyp)
+  return d.objectClass === ObjectClass.WEAPON_CLASS || (d.objectClass === ObjectClass.TOOL_CLASS && (d.skill ?? 0) !== 0)
 }
 
-/** Put on armor, taking oc_delay extra turns */
-export function doWear(g: GameEngine): void {
+/** a ring or an amulet */
+export const isAccessory = (o: ItemInstance) => cls(o) === ObjectClass.RING_CLASS || cls(o) === ObjectClass.AMULET_CLASS
+
+/** wield.c dowield() for this object (null: empty handed) */
+export function wieldItem(g: GameEngine, obj: ItemInstance | null): void {
   const h = g.w.hero
-  g.getobj('wear', o => cls(o) === ObjectClass.ARMOR_CLASS && !h.inv.isWorn(o), obj => {
-    if (!obj) return
-    const formBlocks = cantWearReason(g, obj)
-    if (formBlocks) {
-      g.pline(formBlocks)
-      return
-    }
-    const r = h.inv.canWear(obj)
+  if (obj && heroCantWield(g)) {
+    g.pline("You can't wield anything in your current form.")
+    return
+  }
+  if (obj && h.inv.isWielded(obj)) {
+    g.pline(`You are already wielding that!`)
+    return
+  }
+  // wield.c dowield(): wielding the secondary weapon swaps the two
+  if (obj && obj === h.inv.swapWeapon) {
+    g.timed(() => doswapweapon(g))
+    return
+  }
+  g.timed(() => {
+    // wield.c ready_weapon(): retouch_object()
+    if (obj?.oartifact && !heroTouchArtifact(g, obj)) return true
+    const r = h.inv.wield(obj)
     if (!r.success) {
-      g.pline(r.message ?? "You can't wear that.")
-      return
+      g.pline(r.message ?? "You can't wield that.")
+      return false
     }
-    const delay = objDef(obj.otyp).delay
-    const finish = () => {
-      h.inv.wear(obj)
-      obj.known = true // wearing armor reveals its enchantment
-      g.pline(`You are now wearing ${g.itemName(obj).replace(/ \(being worn\)$/, '')}.`)
+    if (!obj) {
+      g.pline('You are empty handed.')
       return true
     }
-    if (delay > 0) {
-      let left = delay
-      g.setOccupation({
-        name: 'dressing',
-        step: () => {
-          if (--left > 0) return true
-          finish()
-          g.pline('You finish your dressing maneuver.')
-          return false
-        }
-      })
-    } else g.timed(finish)
+    g.pline(`${obj.invlet} - ${g.itemName(obj)}.`)
+    artiSpeak(g, obj)
+    if (obj.cursed) g.pline(`${xname(obj, g.w.knowledge)[0].toUpperCase()}${xname(obj, g.w.knowledge).slice(1)} welds itself to your hand!`)
+    return true
   })
 }
 
-export function doTakeOff(g: GameEngine): void {
-  const h = g.w.hero
-  const worn = (o: ItemInstance) => cls(o) === ObjectClass.ARMOR_CLASS && h.inv.isWorn(o)
-  const wornList = h.inv.getItems().filter(worn)
-  if (!wornList.length) {
-    g.pline('You are not wearing any armor.')
-    return
-  }
-  const doIt = (obj: ItemInstance) => {
-    const r = h.inv.canTakeOff(obj)
-    if (!r.success) {
-      g.pline(r.message ?? "You can't take that off.")
-      return
-    }
-    g.timed(() => {
-      h.inv.takeOff(obj)
-      if (g.options.verbose) g.pline(`You were wearing ${g.itemName(obj)}.`)
-      return true
-    })
-  }
-  // paranoid_confirmation:Remove always asks which
-  if (wornList.length === 1 && !g.paranoid('Remove')) doIt(wornList[0])
-  else g.getobj('take off', worn, obj => { if (obj) doIt(obj) })
+/** wield.c: no longer keep this as the alternate weapon */
+export function unreadyAlternate(g: GameEngine): void {
+  untwoweapon(g)
+  g.w.hero.inv.setSwapWeapon(null)
+  g.pline('You have no secondary weapon readied.')
 }
 
-export function doPutOn(g: GameEngine): void {
-  const h = g.w.hero
-  g.getobj('put on', o => (cls(o) === ObjectClass.RING_CLASS || cls(o) === ObjectClass.AMULET_CLASS) && !h.inv.isWorn(o), obj => {
-    if (!obj) return
-    const finish = (right: boolean) => g.timed(() => {
-      const r = h.inv.putOn(obj, right)
-      if (!r.success) {
-        g.pline(r.message ?? "You can't put that on.")
-        return false
-      }
-      g.pline(`${obj.invlet} - ${g.itemName(obj)}.`)
-      artiSpeak(g, obj)
-      return true
-    })
-    if (cls(obj) === ObjectClass.RING_CLASS && !h.inv.getEquipped(EquipmentSlot.LEFT_RING) && !h.inv.getEquipped(EquipmentSlot.RIGHT_RING)) {
-      g.yn('Which ring-finger, Right or Left?', c => finish(c === 'r'), 'rl', 'r')
-    } else finish(false)
+/**
+ * wield.c setuswapwep(): make this the alternate (off-hand) weapon, as
+ * wielding it and swapping with x would; it takes a move
+ */
+export function readyAlternate(g: GameEngine, obj: ItemInstance): void {
+  const inv = g.w.hero.inv
+  if (heroCantWield(g)) {
+    g.pline("You can't wield anything in your current form.")
+    return
+  }
+  g.timed(() => {
+    // a new off-hand weapon ends two-weapon combat with the old one
+    untwoweapon(g)
+    if (inv.quiver === obj) inv.setQuiver(null)
+    inv.setSwapWeapon(obj)
+    g.pline(`${obj.invlet} - ${g.itemName(obj)}.`)
+    return true
   })
 }
 
-export function doRemove(g: GameEngine): void {
+/** do_wear.c dowear() for this piece of armor, taking oc_delay extra turns */
+export function wearItem(g: GameEngine, obj: ItemInstance): void {
   const h = g.w.hero
-  const acc = (o: ItemInstance) => (cls(o) === ObjectClass.RING_CLASS || cls(o) === ObjectClass.AMULET_CLASS) && h.inv.isWorn(o)
-  if (!h.inv.getItems().some(acc)) {
-    g.pline('You are not wearing any accessories.')
+  const formBlocks = cantWearReason(g, obj)
+  if (formBlocks) {
+    g.pline(formBlocks)
     return
   }
-  const doIt = (obj: ItemInstance | null) => {
-    if (!obj) return
-    g.timed(() => {
-      const r = h.inv.remove(obj)
-      if (!r.success) {
-        g.pline(r.message ?? "You can't remove that.")
+  const r = h.inv.canWear(obj)
+  if (!r.success) {
+    g.pline(r.message ?? "You can't wear that.")
+    return
+  }
+  const delay = objDef(obj.otyp).delay
+  const finish = () => {
+    h.inv.wear(obj)
+    obj.known = true // wearing armor reveals its enchantment
+    g.pline(`You are now wearing ${g.itemName(obj).replace(/ \(being worn\)$/, '')}.`)
+    return true
+  }
+  if (delay > 0) {
+    let left = delay
+    g.setOccupation({
+      name: 'dressing',
+      step: () => {
+        if (--left > 0) return true
+        finish()
+        g.pline('You finish your dressing maneuver.')
         return false
       }
-      if (g.options.verbose) g.pline(`You were wearing ${g.itemName(obj)}.`)
-      return true
     })
+  } else g.timed(finish)
+}
+
+/** do_wear.c dotakeoff() for this piece of armor */
+export function takeOffItem(g: GameEngine, obj: ItemInstance): void {
+  const h = g.w.hero
+  const r = h.inv.canTakeOff(obj)
+  if (!r.success) {
+    g.pline(r.message ?? "You can't take that off.")
+    return
   }
-  const accs = h.inv.getItems().filter(acc)
-  if (accs.length === 1 && !g.paranoid('Remove')) return doIt(accs[0])
-  g.getobj('remove', acc, doIt)
+  g.timed(() => {
+    h.inv.takeOff(obj)
+    if (g.options.verbose) g.pline(`You were wearing ${g.itemName(obj)}.`)
+    return true
+  })
+}
+
+/** do_wear.c doputon() for this ring or amulet */
+export function putOnItem(g: GameEngine, obj: ItemInstance): void {
+  const h = g.w.hero
+  const finish = (right: boolean) => g.timed(() => {
+    const r = h.inv.putOn(obj, right)
+    if (!r.success) {
+      g.pline(r.message ?? "You can't put that on.")
+      return false
+    }
+    g.pline(`${obj.invlet} - ${g.itemName(obj)}.`)
+    artiSpeak(g, obj)
+    return true
+  })
+  if (cls(obj) === ObjectClass.RING_CLASS && !h.inv.getEquipped(EquipmentSlot.LEFT_RING) && !h.inv.getEquipped(EquipmentSlot.RIGHT_RING)) {
+    g.yn('Which ring-finger, Right or Left?', c => finish(c === 'r'), 'rl', 'r')
+  } else finish(false)
+}
+
+/** do_wear.c doremring() for this ring or amulet */
+export function removeAccessory(g: GameEngine, obj: ItemInstance): void {
+  const h = g.w.hero
+  g.timed(() => {
+    const r = h.inv.remove(obj)
+    if (!r.success) {
+      g.pline(r.message ?? "You can't remove that.")
+      return false
+    }
+    if (g.options.verbose) g.pline(`You were wearing ${g.itemName(obj)}.`)
+    return true
+  })
 }
 
 /* ------------------------------------------------------------------ */
@@ -876,6 +912,16 @@ function eatSpecial(g: GameEngine, obj: ItemInstance, fromFloor: boolean): boole
   return true
 }
 
+/** eat.c doeat() for this object (the inventory's right-click menu, or from the floor) */
+export function eatItem(g: GameEngine, obj: ItemInstance, fromFloor = false): void {
+  if (g.w.hero.timeouts.strangled) {
+    g.pline("If you can't breathe air, how can you consume solids?")
+    return
+  }
+  if (cls(obj) !== ObjectClass.FOOD_CLASS) g.timed(() => eatSpecial(g, obj, fromFloor))
+  else eatObject(g, obj, fromFloor)
+}
+
 export function doEat(g: GameEngine): void {
   const { x, y } = g.heroPos
   if (g.w.hero.timeouts.strangled) {
@@ -883,10 +929,7 @@ export function doEat(g: GameEngine): void {
     return
   }
   const edible = (o: ItemInstance) => isEdible(g, o)
-  const eat = (obj: ItemInstance, fromFloor: boolean) => {
-    if (cls(obj) !== ObjectClass.FOOD_CLASS) g.timed(() => eatSpecial(g, obj, fromFloor))
-    else eatObject(g, obj, fromFloor)
-  }
+  const eat = (obj: ItemInstance, fromFloor: boolean) => eatItem(g, obj, fromFloor)
   const floorFood = g.level.objectsAt(x, y).filter(edible)
   const fromInventory = () => g.getobj('eat', edible, obj => {
     if (obj) eat(obj, false)
@@ -1003,23 +1046,27 @@ export function djinniFromBottle(g: GameEngine, obj: ItemInstance): void {
 
 function quaffFromInventory(g: GameEngine): void {
   g.getobj('drink', o => cls(o) === ObjectClass.POTION_CLASS, obj => {
-    if (!obj) return
-    // dodrink(): something may be living in the bottle
-    const occupant = bottleOccupant(g, obj)
-    if (occupant) {
-      g.timed(() => {
-        g.w.hero.inv.useUp(obj)
-        if (occupant === 'ghost') ghostFromBottle(g)
-        else djinniFromBottle(g, obj)
-        return true
-      })
-      return
-    }
+    if (obj) quaffItem(g, obj)
+  })
+}
+
+/** potion.c dodrink() for this potion (the inventory's right-click menu) */
+export function quaffItem(g: GameEngine, obj: ItemInstance): void {
+  // dodrink(): something may be living in the bottle
+  const occupant = bottleOccupant(g, obj)
+  if (occupant) {
     g.timed(() => {
       g.w.hero.inv.useUp(obj)
-      peffects(g, obj)
+      if (occupant === 'ghost') ghostFromBottle(g)
+      else djinniFromBottle(g, obj)
       return true
     })
+    return
+  }
+  g.timed(() => {
+    g.w.hero.inv.useUp(obj)
+    peffects(g, obj)
+    return true
   })
 }
 
@@ -3296,8 +3343,9 @@ const CLASS_WORD: Partial<Record<ObjectClass, string>> = {
   [ObjectClass.POTION_CLASS]: 'potion', [ObjectClass.RING_CLASS]: 'ring', [ObjectClass.WAND_CLASS]: 'wand', [ObjectClass.GEM_CLASS]: 'gem'
 }
 
-export function doDiscoveries(g: GameEngine): void {
-  const lines: string[] = []
+/** o_init.c dodiscovered(): what the hero has identified or named, by class (the Discoveries tab) */
+export function discoveries(g: GameEngine): Array<{ heading: string; items: string[] }> {
+  const out: Array<{ heading: string; items: string[] }> = []
   const classes: Array<[ObjectClass, string]> = [
     [ObjectClass.AMULET_CLASS, 'Amulets'], [ObjectClass.WEAPON_CLASS, 'Weapons'], [ObjectClass.ARMOR_CLASS, 'Armor'],
     [ObjectClass.SCROLL_CLASS, 'Scrolls'], [ObjectClass.SPBOOK_CLASS, 'Spellbooks'], [ObjectClass.POTION_CLASS, 'Potions'],
@@ -3307,24 +3355,27 @@ export function doDiscoveries(g: GameEngine): void {
   // artifact.c disp_artifact_discoveries()
   const artis = g.w.artifacts.discovered
   if (artis.length) {
-    lines.push('Artifacts')
-    for (const m of artis) {
-      const a = ARTIFACTS[m]
-      const align = a.alignment === null ? 'unaligned' : ['chaotic', 'neutral', 'lawful'][a.alignment + 1]
-      lines.push(`  ${a.name} [${align} ${OBJECT_LIST.find(d => d.id === a.otyp)?.name ?? ''}]`)
-    }
+    out.push({
+      heading: 'Artifacts',
+      items: artis.map(m => {
+        const a = ARTIFACTS[m]
+        const align = a.alignment === null ? 'unaligned' : ['chaotic', 'neutral', 'lawful'][a.alignment + 1]
+        return `${a.name} [${align} ${OBJECT_LIST.find(d => d.id === a.otyp)?.name ?? ''}]`
+      })
+    })
   }
   for (const [c, heading] of classes) {
     const found = OBJECT_LIST.filter(d => d.objectClass === c && d.description && !d.nameKnown &&
       (k.isKnown(d.id) || k.calledName(d.id)))
     if (!found.length) continue
-    lines.push(heading)
-    for (const d of found) {
-      if (k.isKnown(d.id)) lines.push(`  ${fullObjectName(d)} (${k.appearance(d.id)})`)
-      else lines.push(`  ${CLASS_WORD[c] ?? d.name} called ${k.calledName(d.id)} (${k.appearance(d.id)})`)
-    }
+    out.push({
+      heading,
+      items: found.map(d => k.isKnown(d.id)
+        ? `${fullObjectName(d)} (${k.appearance(d.id)})`
+        : `${CLASS_WORD[c] ?? d.name} called ${k.calledName(d.id)} (${k.appearance(d.id)})`)
+    })
   }
-  g.textWindow('Discoveries', lines.length ? lines : ["You haven't discovered anything yet..."])
+  return out
 }
 
 

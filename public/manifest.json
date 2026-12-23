@@ -1,7 +1,7 @@
 {
   "name": "WebHack",
   "short_name": "WebHack",
-  "description": "NetHack for the Modern Web - A complete roguelike experience",
+  "description": "WebHack - a web port of the NetHack roguelike",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#000000",

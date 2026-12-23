@@ -795,6 +795,32 @@ export function canPray(g: GameEngine, praying: boolean): boolean {
   return !praying ? ptype === 3 && !inHell(g) : true
 }
 
+/**
+ * can_pray()'s verdict, without praying or changing anything: what a prayer
+ * now would come to (for the Attributes tab)
+ */
+export function prayerOutlook(g: GameEngine): { safe: boolean; text: string } {
+  const h = g.w.hero
+  const palign = onAltar(g) ? aAlign(g, g.heroPos.x, g.heroPos.y) : g.heroAlign()
+  const ptrouble = inTrouble(g)
+  const ua = g.heroAlign()
+  if (g.heroIsDemon() && palign !== -1) return { safe: false, text: 'a demon cannot pray to this god' }
+  if (inHell(g)) return { safe: false, text: 'no god hears prayers in Gehennom' }
+  if (g.heroIsUndead() && (palign === 1 || palign === 0)) return { safe: false, text: 'dangerous while you are undead' }
+  const alignment = ua && ua === -palign ? -h.alignRecord : ua !== palign ? Math.trunc(h.alignRecord / 2) : h.alignRecord
+  const limit = ptrouble > 0 ? 200 : ptrouble < 0 ? 100 : 0
+  if (h.prayerTimeout > limit) {
+    const wait = h.prayerTimeout - limit
+    const why = ptrouble > 0 ? ' (you are in serious trouble)' : ptrouble < 0 ? ' (you are in minor trouble)' : ''
+    return { safe: false, text: `too soon: about ${wait} more turn${wait === 1 ? '' : 's'}${why}` }
+  }
+  if (h.ugangr) return { safe: false, text: 'your god is angry with you' }
+  if (g.luckTotal() < 0) return { safe: false, text: 'your Luck is bad' }
+  if (alignment < 0) return { safe: false, text: 'your alignment record is negative' }
+  if (onAltar(g) && ua !== palign) return { safe: false, text: 'this altar belongs to another god' }
+  return { safe: true, text: ptrouble ? 'safe, and your god would help with your trouble' : 'safe' }
+}
+
 /** pray.c dopray() */
 export function dopray(g: GameEngine): boolean {
   const h = g.w.hero

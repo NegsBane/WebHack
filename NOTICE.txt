@@ -23,7 +23,8 @@ NetHack 3.6.7 (https://github.com/NetHack/NetHack, tag NetHack-3.6.7_Released):
 
   src/data/des/*.des    copied unchanged from dat/
   src/data/generated/   monsterData, objectData, nethackConstants, questData and
-                        textData: converted to TypeScript by scripts/
+                        textData: converted to TypeScript by scripts/ (in
+                        textData the game's name is changed to WebHack)
   src/ (the rest)       game rules, tables and messages rewritten in TypeScript
                         from the C source; most files name what they are based on
 
@@ -31,10 +32,16 @@ NetHack 3.7 (same repository, branch NetHack-3.7, still in development):
 
   src/assets/nhtiles.png                converted from win/share/monsters.txt,
   src/data/generated/tileData.ts        objects.txt and other.txt
+  src/assets/nhtiles32.png and          enlarged from nhtiles.png by
+  src/assets/nhtiles64.png              scripts/scale-tiles.mjs
   src/data/generated/symsetData.ts      converted from dat/symbols
 
 The files above that differ from NetHack's were changed in October 2026. Later
 changes are dated in the project's version history.
+
+The enlarged tiles follow the Scale2x rule devised by Andrea Mazzoleni
+(https://www.scale2x.it/). The script was written for WebHack from the
+published description and contains none of the Scale2x project's code.
 
 
 2. Copyright notices of the NetHack files used

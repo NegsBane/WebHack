@@ -5,6 +5,7 @@ import { GameScreen } from '@/components/game/GameScreen'
 import type { PlayerRole, PlayerRace, Alignment } from '@/types'
 import licenseUrl from '../LICENSE.txt?url'
 import noticeUrl from '../NOTICE.txt?url'
+import { version } from '../package.json'
 import './App.css'
 
 type Screen = 'title' | 'create'
@@ -83,6 +84,9 @@ function App() {
       </div>
       {restoreFailed && <p className="error-text">The saved game could not be restored.</p>}
       <HighScores scores={engine.getHighScores()} />
+      <p className="version-line">
+        Version {version} · <a href="https://negsbane.github.io/WebHack/v1/">Play version 1</a>, the keyboard version
+      </p>
       <footer className="app-footer">
         WebHack is a modified version of NetHack, which is copyright 1985–2023 by Stichting Mathematisch Centrum
         and M. Stephenson. You may share it freely under the{' '}
