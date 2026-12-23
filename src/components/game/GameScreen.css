@@ -1,0 +1,254 @@
+.nethack-screen {
+  --nh-font: "DejaVu Sans Mono", Consolas, "Courier New", monospace;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 12px;
+  font-family: var(--nh-font);
+  color: #c0c0c0;
+  background: #000;
+}
+
+.message-line {
+  min-height: 1.4em;
+  max-width: 880px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #e0e0e0;
+  white-space: pre-wrap;
+}
+
+.map-area {
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.nh-window {
+  position: absolute;
+  top: 0;
+  right: 0;
+  max-width: 70%;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 6px 10px;
+  background: #000;
+  border-left: 1px solid #444;
+  border-bottom: 1px solid #444;
+  font-size: 15px;
+  line-height: 1.35;
+  white-space: pre;
+}
+
+.nh-window-title {
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.nh-heading {
+  color: #fff;
+  background: #333;
+  padding: 0 4px;
+}
+
+.nh-line.selected {
+  color: #ffff50;
+}
+
+.nh-window-footer {
+  margin-top: 4px;
+  color: #9a9a9a;
+}
+
+.nh-status {
+  font-size: 16px;
+}
+
+.nh-status .status-two-line .status-line {
+  white-space: pre;
+}
+
+.key-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #777;
+}
+
+.key-hint kbd {
+  padding: 0 4px;
+  border: 1px solid #555;
+  border-radius: 3px;
+  color: #ccc;
+  font-family: var(--nh-font);
+}
+
+/* mouse and touch */
+.game-map {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pickable {
+  cursor: pointer;
+}
+
+.nh-line.pickable:hover,
+.nh-window-footer.pickable:hover {
+  background: #222;
+}
+
+.touch-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.touch-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(3, 52px);
+  gap: 4px;
+}
+
+.touch-commands {
+  display: grid;
+  grid-template-columns: repeat(5, 44px);
+  grid-auto-rows: 38px;
+  gap: 4px;
+}
+
+.touch-answers {
+  display: flex;
+  gap: 8px;
+}
+
+.touch-btn {
+  font-family: var(--nh-font);
+  font-size: 18px;
+  color: #e0e0e0;
+  background: #1a1a1a;
+  border: 1px solid #555;
+  border-radius: 6px;
+  padding: 0;
+  touch-action: manipulation;
+}
+
+.touch-btn:active,
+.touch-btn.on {
+  background: #3a3a6a;
+  border-color: #88f;
+}
+
+.touch-btn.pad {
+  font-size: 24px;
+}
+
+.touch-btn.wide {
+  min-width: 64px;
+  height: 40px;
+  font-size: 15px;
+}
+
+.touch-btn.answer {
+  min-width: 56px;
+  height: 44px;
+  font-size: 20px;
+  background: #24324a;
+}
+
+/* off-screen, but focusable so the device keyboard opens */
+.touch-keyboard-input {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+/* small screens: the map scales to the width */
+@media (max-width: 900px) {
+  .nethack-screen {
+    width: 100%;
+    padding: 4px;
+    box-sizing: border-box;
+  }
+
+  .map-area {
+    width: 100%;
+  }
+
+  .game-map {
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  .message-line,
+  .nh-status {
+    font-size: 13px;
+  }
+
+  .nh-window {
+    max-width: 100%;
+    font-size: 13px;
+    white-space: pre-wrap;
+  }
+}
+
+@media (max-width: 900px) {
+  .nh-status,
+  .nh-status .status-two-line {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .nh-status .status-two-line .status-line {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* map_size=large keeps the squares big; the map then scrolls sideways */
+  .scale-large .game-map {
+    width: auto !important;
+  }
+}
+
+/* perm_invent: the inventory beside the map */
+.map-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.perm-invent {
+  width: 360px;
+  max-height: calc(21 * 20px);
+  overflow-y: auto;
+  padding: 2px 6px;
+  border-left: 1px solid #444;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow-x: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1100px) {
+  .map-row { flex-direction: column; }
+  .perm-invent { width: auto; max-width: 100%; border-left: none; border-top: 1px solid #444; }
+}

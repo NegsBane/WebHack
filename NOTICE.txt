@@ -1,0 +1,339 @@
+WebHack - notices and attributions
+==================================
+
+WebHack is a modified version of NetHack: a port of NetHack 3.6.7 to
+TypeScript and the browser, made in October 2026. It is not the original
+NetHack, and it is not made, endorsed or supported by the NetHack DevTeam.
+
+  NetHack, Copyright 1985-2023 (version 3.6.7), 1985-2026 (version 3.7)
+  By Stichting Mathematisch Centrum and M. Stephenson.
+
+  Changes for WebHack, Copyright 2026 the WebHack contributors.
+
+All of WebHack is licensed under the NetHack General Public License; see
+LICENSE.txt. There is NO WARRANTY of any kind.
+
+The complete source code is at https://github.com/NegsBane/WebHack
+
+
+1. What comes from NetHack
+--------------------------
+
+NetHack 3.6.7 (https://github.com/NetHack/NetHack, tag NetHack-3.6.7_Released):
+
+  src/data/des/*.des    copied unchanged from dat/
+  src/data/generated/   monsterData, objectData, nethackConstants, questData and
+                        textData: converted to TypeScript by scripts/
+  src/ (the rest)       game rules, tables and messages rewritten in TypeScript
+                        from the C source; most files name what they are based on
+
+NetHack 3.7 (same repository, branch NetHack-3.7, still in development):
+
+  src/assets/nhtiles.png                converted from win/share/monsters.txt,
+  src/data/generated/tileData.ts        objects.txt and other.txt
+  src/data/generated/symsetData.ts      converted from dat/symbols
+
+The files above that differ from NetHack's were changed in October 2026. Later
+changes are dated in the project's version history.
+
+
+2. Copyright notices of the NetHack files used
+----------------------------------------------
+
+The files with a notice of their own also say: "NetHack may be freely
+redistributed. See license for details."  Paths are those of the NetHack
+source tree.
+
+(no individual notice; covered by the NetHack copyright above)
+    dat/cmdhelp, dat/hh, dat/oracles.txt, dat/rumors.fal, dat/rumors.tru
+
+Copyright (C) 1987, 1988, 1989 by Ken Arromdee
+    src/polyself.c
+
+Copyright (C) 1990 by Ken Arromdee
+    src/explode.c, src/muse.c
+
+Copyright (c) 1989 Janet Walz, Mike Threepoint
+    src/sounds.c
+
+Copyright (c) 1989 Mike Threepoint
+    include/mondata.h, include/monflag.h, include/prop.h, include/youprop.h
+
+Copyright (c) 1989 by Jean-Christophe Collet
+    include/sp_lev.h, src/dbridge.c, src/music.c, src/sp_lev.c,
+    dat/castle.des, dat/tower.des
+
+Copyright (c) 1989 by Jean-Christophe Collet
+Copyright (c) 1990 by M. Stephenson
+    dat/bigroom.des
+
+Copyright (c) 1989 by Jean-Christophe Collet
+Copyright (c) 1990, 1991 by M. Stephenson
+    dat/medusa.des
+
+Copyright (c) 1989 by Jean-Christophe Collet
+Copyright (c) 1991 by M. Stephenson
+    dat/Arch.des, dat/Barb.des, dat/Caveman.des, dat/Ranger.des
+
+Copyright (c) 1989 by Jean-Christophe Collet
+Copyright (c) 1991, 1993 by M. Stephenson, P. Winner
+    dat/Healer.des
+
+Copyright (c) 1989 by Jean-Christophe Collet
+Copyright (c) 1991,92 by M. Stephenson
+    dat/Knight.des
+
+Copyright (c) 1989 by Jean-Christophe Collet
+Copyright (c) 1991,92 by M. Stephenson, P. Winner
+    dat/Tourist.des
+
+Copyright (c) 1989 by Jean-Christophe Collet
+Copyright (c) 1991-2 by M. Stephenson
+    dat/Monk.des, dat/Priest.des, dat/Valkyrie.des
+
+Copyright (c) 1989 by Jean-Christophe Collet
+Copyright (c) 1991-92 by M. Stephenson, P. Winner
+    dat/Samurai.des
+
+Copyright (c) 1989 by Jean-Christophe Collet
+Copyright (c) 1992 by Izchak Miller
+    dat/knox.des
+
+Copyright (c) 1989 by Jean-Christophe Collet
+Copyright (c) 1992 by M. Stephenson and Izchak Miller
+    dat/gehennom.des, dat/yendor.des
+
+Copyright (c) 1989 by Jean-Christophe Collet
+Copyright (c) 1992,1993 by Izchak Miller, David Cohrs,
+and Timo Hakulinen
+    dat/endgame.des
+
+Copyright (c) 1989-95 by Jean-Christophe Collet
+Copyright (c) 1991-95 by M. Stephenson
+    dat/mines.des
+
+Copyright (c) 1990 by Jean-Christophe Collet
+    src/rect.c
+
+Copyright (c) 1990-95 by M. Stephenson
+    dat/dungeon.def
+
+Copyright (c) 1991 by M. Stephenson
+    dat/quest.txt
+
+Copyright (c) 1992 by David Cohrs
+    dat/Wizard.des
+
+Copyright (c) 1992 by Dean Luick
+    dat/Rogue.des
+
+Copyright (c) 1996 by Jean-Christophe Collet
+    src/region.c
+
+Copyright (c) 1998-1999 by Kevin Hugo
+    dat/sokoban.des
+
+Copyright (c) 2004 by Robert Patrick Rankin
+    src/rnd.c
+
+Copyright (c) 2006 by Michael Allison
+    dat/symbols
+
+Copyright (c) 2015 by Pasi Kallinen
+    dat/engrave.txt, dat/epitaph.txt, dat/oracle.des
+
+Copyright (c) 2016 by Michael Allison
+    win/share/tilemap.c
+
+Copyright (c) 2016 by Pasi Kallinen
+    dat/bogusmon.txt, include/monsym.h, win/share/tiletext.c
+
+Copyright (c) 2017 by Robert Patrick Rankin
+    dat/tribute
+
+Copyright (c) Benson I. Margulies, Mike Stephenson, Steve Linhart, 1989.
+    src/pray.c
+
+Copyright (c) Dean Luick, 1994
+    src/light.c
+
+Copyright (c) Dean Luick, with acknowledgements to Dave Cohrs, 1990.
+    include/vision.h, src/vision.c
+
+Copyright (c) Dean Luick, with acknowledgements to Kevin Darcy
+    include/display.h, src/display.c
+
+Copyright (c) Izchak Miller, 1992.
+    src/mplayer.c
+
+Copyright (c) Izchak Miller, Mike Stephenson, Steve Linhart, 1989.
+    src/dokick.c
+
+Copyright (c) Izchak Miller, Steve Linhart, 1989.
+    src/priest.c
+
+Copyright (c) J. C. Collet, M. Stephenson and D. Cohrs, 1992
+    src/mkmap.c
+
+Copyright (c) Kevin Hugo, 1998-1999.
+    src/steed.c
+
+Copyright (c) M. Stephenson 1988
+    src/spell.c
+
+Copyright (c) Mike Stephenson 1991.
+    include/qtext.h, include/quest.h
+
+Copyright (c) Mike Stephenson, Izchak Miller 1991.
+    include/align.h
+
+Copyright (c) Mike Threepoint, 1989.
+    src/objects.c
+
+Copyright (c) NetHack Development Team 1992.
+    src/drawing.c
+
+Copyright (c) Steve Linhart, Eric Raymond, 1989.
+    include/color.h
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985,1993.
+Copyright (c) Robert Patrick Rankin, 2012.
+    src/bones.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985-1999.
+Copyright (c) Pasi Kallinen, 2017.
+    include/skills.h
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985-1999.
+Copyright (c) Robert Patrick Rankin, 2012.
+    src/role.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Alex Smith, 2017.
+    src/mklev.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) David Cohrs, 2006.
+    src/ball.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Derek S. Ray, 2015.
+    src/do.c, src/hack.c, src/invent.c, src/mkobj.c, src/mon.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Kenneth Lorber, Kensington, Maryland, 2015.
+    include/permonst.h
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Michael Allison, 2006.
+    include/obj.h, src/botl.c, src/monmove.c, src/monst.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Michael Allison, 2007.
+Copyright (c) Robert Patrick Rankin, 1991
+    src/hacklib.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Michael Allison, 2008.
+    src/options.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Michael Allison, 2012.
+    src/dig.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Pasi Kallinen, 2016.
+    include/mkroom.h, include/trap.h, src/mthrowu.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Pasi Kallinen, 2017.
+    include/rm.h
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Pasi Kallinen, 2018.
+    include/objclass.h, src/do_name.c, src/mkmaze.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Robert Patrick Rankin, 2007.
+    src/exper.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Robert Patrick Rankin, 2008.
+    src/minion.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Robert Patrick Rankin, 2009.
+    src/wield.c, src/worm.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Robert Patrick Rankin, 2011.
+    include/artifact.h, src/dog.c, src/lock.c, src/mcastu.c, src/mhitm.c,
+    src/mkroom.c, src/mondata.c, src/o_init.c, src/objnam.c, src/shknam.c,
+    src/teleport.c, src/vault.c, src/weapon.c, src/were.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Robert Patrick Rankin, 2012.
+    src/allmain.c, src/apply.c, src/do_wear.c, src/dogmove.c, src/dungeon.c,
+    src/eat.c, src/end.c, src/engrave.c, src/makemon.c, src/mhitu.c,
+    src/pickup.c, src/read.c, src/rumors.c, src/shk.c, src/sit.c, src/steal.c,
+    src/uhitm.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Robert Patrick Rankin, 2013.
+    src/artifact.c, src/cmd.c, src/dothrow.c, src/potion.c, src/trap.c,
+    src/worn.c, src/zap.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Robert Patrick Rankin, 2016.
+    include/monst.h, include/you.h, src/wizard.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Robert Patrick Rankin, 2017.
+    include/artilist.h, src/u_init.c
+
+Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985.
+Copyright (c) Robert Patrick Rankin, 2018.
+    src/detect.c, src/pager.c, src/pline.c, src/timeout.c
+
+Copyright 1988, 1989 by Ken Arromdee
+    src/extralev.c
+
+Copyright 1988, 1989, 1990, 1992, M. Stephenson
+    src/attrib.c
+
+Copyright 1988, M. Stephenson
+    include/monattk.h
+
+Copyright 1991, M. Stephenson
+    src/quest.c, src/questpgr.c
+
+Copyright Scott R. Turner, srt@ucla, 10/27/86
+    src/fountain.c
+
+
+3. Libraries included in the built game
+---------------------------------------
+
+React, React DOM and Scheduler (https://react.dev), under the MIT License:
+
+MIT License
+
+Copyright (c) Facebook, Inc. and its affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,0 +1,6 @@
+# LF everywhere, matching .editorconfig (the .des files are byte-for-byte upstream copies)
+* text=auto eol=lf
+*.png binary
+
+src/data/des/** linguist-vendored
+src/data/generated/** linguist-generated

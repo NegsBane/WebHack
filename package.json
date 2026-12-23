@@ -1,0 +1,53 @@
+{
+  "name": "webhack",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Modern web conversion of NetHack roguelike game",
+  "type": "module",
+  "main": "src/main.tsx",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "lint:fix": "eslint . --ext ts,tsx --fix",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.2.43",
+    "@types/react-dom": "^18.2.17",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
+    "@typescript-eslint/parser": "^8.77.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitest/ui": "^5.1.2",
+    "eslint": "^8.57.0",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "eslint-plugin-react-refresh": "^0.4.5",
+    "jsdom": "^29.1.1",
+    "typescript": "^5.2.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "keywords": [
+    "nethack",
+    "roguelike",
+    "game",
+    "typescript",
+    "react"
+  ],
+  "author": "WebHack Development Team",
+  "license": "NGPL",
+  "homepage": "https://github.com/NegsBane/WebHack#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NegsBane/WebHack.git"
+  },
+  "bugs": "https://github.com/NegsBane/WebHack/issues"
+}
